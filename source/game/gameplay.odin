@@ -1,5 +1,6 @@
 package game
 
+import "core:log"
 import random "core:math/rand"
 import rl "vendor:raylib"
 
@@ -8,11 +9,22 @@ BOARD_WIDTH :: 20
 BOARD_HEIGHT :: 10
 TILE_SIZE :: 24
 
+ModeType :: enum {
+	LOCAL,
+	ONLINE,
+}
+
+PlayerType :: enum {
+	PLAYER_A,
+	PLAYER_B,
+}
 
 GameplayState :: struct {
-	player_a_pos: Coord,
-	player_b_pos: Coord,
-	tiles:        map[Coord]i32,
+	player_a_pos:   Coord,
+	player_b_pos:   Coord,
+	tiles:          map[Coord]i32,
+	mode:           ModeType,
+	primary_player: PlayerType,
 }
 
 Coord :: struct {
@@ -96,5 +108,41 @@ draw_gameplay_state :: proc(state: ^GameState) {
 }
 
 update_gameplay_state :: proc(state: ^GameState) {
+	if rl.IsKeyPressed(rl.KeyboardKey.W) {
+		execute_action(state, .MOVE_UP, state.gameplay_state.primary_player)
+	}
+	if rl.IsKeyPressed(rl.KeyboardKey.S) {
+		execute_action(state, .MOVE_DOWN, state.gameplay_state.primary_player)
+	}
+	if rl.IsKeyPressed(rl.KeyboardKey.A) {
+		execute_action(state, .MOVE_LEFT, state.gameplay_state.primary_player)
+	}
+	if rl.IsKeyPressed(rl.KeyboardKey.D) {
+		execute_action(state, .MOVE_RIGHT, state.gameplay_state.primary_player)
+	}
 
+	if state.gameplay_state.mode == .LOCAL {
+		if rl.IsKeyPressed(rl.KeyboardKey.UP) {
+			execute_action(state, .MOVE_UP, .PLAYER_B)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.DOWN) {
+			execute_action(state, .MOVE_DOWN, .PLAYER_B)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
+			execute_action(state, .MOVE_LEFT, .PLAYER_B)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.RIGHT) {
+			execute_action(state, .MOVE_RIGHT, .PLAYER_B)
+		}
+	}
+}
+
+get_player_pos :: proc(state: ^GameState, player_type: PlayerType) -> ^Coord {
+	switch player_type {
+	case .PLAYER_A:
+		return &state.gameplay_state.player_a_pos
+	case .PLAYER_B:
+		return &state.gameplay_state.player_b_pos
+	}
+	log.panicf("Somehow unhandled player enum type")
 }

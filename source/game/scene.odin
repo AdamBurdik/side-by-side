@@ -7,6 +7,8 @@ import rl "vendor:raylib"
 Scene :: enum {
 	MAIN_MENU,
 	GAMEPLAY,
+	CONNECTION,
+	LOBBY,
 }
 
 SceneState :: union {
@@ -21,5 +23,8 @@ switch_scene :: proc(state: ^GameState, scene: Scene) {
 		state.gameplay_state = {}
 
 		load_level(state, 0)
+	case .CONNECTION:
+	case .LOBBY:
+
 	}
 }

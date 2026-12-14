@@ -3,3 +3,4 @@ build/
 /main_desktop
 .vercel
 .env*
+__pycache__

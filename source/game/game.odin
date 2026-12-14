@@ -23,9 +23,11 @@ virtual_texture: rl.RenderTexture
 game_state: GameState
 
 GameState :: struct {
-	dt:             f32,
-	scene:          Scene,
-	gameplay_state: GameplayState,
+	dt:               f32,
+	scene:            Scene,
+	gameplay_state:   GameplayState,
+	connection_state: ConnectionState,
+	client:           Client,
 }
 
 init :: proc() {
@@ -39,19 +41,29 @@ init :: proc() {
 	}
 	rl.SetExitKey(.KEY_NULL)
 
+	load_assets()
+
 	virtual_texture = rl.LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
-	switch_scene(&game_state, .GAMEPLAY)
+	switch_scene(&game_state, .MAIN_MENU)
 }
 
 update :: proc() {
 	game_state.dt = rl.GetFrameTime()
 
+	if game_state.client.is_active {
+		network_update(&game_state)
+	}
+
 	switch game_state.scene {
 	case .MAIN_MENU:
+
 	// update_main_menu(dt, &game_state)
 	case .GAMEPLAY:
 		update_gameplay_state(&game_state)
+	case .CONNECTION:
+		update_connection_state(&game_state)
+	case .LOBBY:
 	}
 
 	// -- Virtual Drawing --
@@ -60,8 +72,13 @@ update :: proc() {
 		rl.ClearBackground(COLOR_BACKGROUND)
 		switch game_state.scene {
 		case .MAIN_MENU:
+			draw_main_menu_state(&game_state)
 		case .GAMEPLAY:
 			draw_gameplay_state(&game_state)
+		case .CONNECTION:
+			draw_connection_state(&game_state)
+		case .LOBBY:
+			draw_lobby_state(&game_state)
 		}
 	}
 	rl.EndTextureMode()
