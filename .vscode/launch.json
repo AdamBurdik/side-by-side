@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Side By Side",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/desktop/side_by_side",
+            "cwd": "${workspaceFolder}",
+            "stopOnEntry": false,
+            "preLaunchTask": "build game"
+        }
+    ]
+}
