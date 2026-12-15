@@ -28,7 +28,14 @@ is_out_of_bounds_for_player :: proc(
 }
 
 is_tile_blocked :: proc(state: ^GameState, coord: Coord) -> bool {
-	return state.gameplay_state.tiles[coord] == 1
+	if state.gameplay_state.tiles[coord] == 1 do return true
+
+	lock, lock_exists := &state.gameplay_state.locks[coord]
+	if lock_exists && !lock.is_unlocked {
+		return true
+	}
+
+	return false
 }
 
 move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
