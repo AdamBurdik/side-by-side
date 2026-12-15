@@ -42,9 +42,6 @@
 *       #define SUPPORT_GESTURES_SYSTEM     1
 *           Gestures module is included (rgestures.h) to support gestures detection: tap, hold, swipe, drag
 *
-*       #define SUPPORT_MOUSE_GESTURES      1
-*           Mouse gestures are directly mapped like touches and processed by gestures system
-*
 *       #define SUPPORT_BUSY_WAIT_LOOP      1
 *           Use busy wait loop for timing sync, if not defined, a high-resolution timer is setup and used
 *
@@ -322,11 +319,9 @@ typedef struct CoreData {
 
         char **dropFilepaths;               // Store dropped files paths pointers (provided by GLFW)
         unsigned int dropFileCount;         // Count dropped files strings
-
     } Window;
     struct {
         const char *basePath;               // Base path for data storage
-
     } Storage;
     struct {
         struct {
@@ -343,7 +338,6 @@ typedef struct CoreData {
 
             int charPressedQueue[MAX_CHAR_PRESSED_QUEUE]; // Input characters queue (unicode)
             int charPressedQueueCount;      // Input characters queue count
-
         } Keyboard;
         struct {
             Vector2 offset;                 // Mouse offset
@@ -361,16 +355,14 @@ typedef struct CoreData {
             char previousButtonState[MAX_MOUSE_BUTTONS]; // Registers previous mouse button state
             Vector2 currentWheelMove;       // Registers current mouse wheel variation
             Vector2 previousWheelMove;      // Registers previous mouse wheel variation
-
         } Mouse;
-        struct {
+        struct Touch {
             int pointCount;                                 // Number of touch points active
             int pointId[MAX_TOUCH_POINTS];                  // Point identifiers
-            Vector2 position[MAX_TOUCH_POINTS];             // Touch position on screen
+            Vector2 currentPosition[MAX_TOUCH_POINTS];      // Touch position on screen
             Vector2 previousPosition[MAX_TOUCH_POINTS];     // Previous touch position on screen
-            char currentTouchState[MAX_TOUCH_POINTS];       // Registers current touch state
-            char previousTouchState[MAX_TOUCH_POINTS];      // Registers previous touch state
-
+            char currentTouchState[MAX_TOUCH_POINTS];       // Registers current touch state: 0-UP, 1-DOWN, 2-MOVE, 3-CANCEL
+            char previousTouchState[MAX_TOUCH_POINTS];      // Registers previous touch state: 0-UP, 1-DOWN, 2-MOVE, 3-CANCEL
         } Touch;
         struct {
             int lastButtonPressed;          // Register last gamepad button pressed
@@ -380,9 +372,7 @@ typedef struct CoreData {
             char currentButtonState[MAX_GAMEPADS][MAX_GAMEPAD_BUTTONS];     // Current gamepad buttons state
             char previousButtonState[MAX_GAMEPADS][MAX_GAMEPAD_BUTTONS];    // Previous gamepad buttons state
             float axisState[MAX_GAMEPADS][MAX_GAMEPAD_AXES];                // Gamepad axes state
-
         } Gamepad;
-
     } Input;
     struct {
         double current;                     // Current time measure (seconds)
@@ -393,7 +383,6 @@ typedef struct CoreData {
         double target;                      // Desired time for one frame, if 0 not applied (seconds)
         unsigned long long base;            // Base time measure for hi-res timer (ticks or nanoseconds)
         unsigned int frameCounter;          // Frame counter (frames)
-
     } Time;
 } CoreData;
 
@@ -524,7 +513,7 @@ const char *TextFormat(const char *text, ...); // Formatting of text with variab
     #include "platforms/rcore_desktop_glfw.c"
 #elif defined(PLATFORM_DESKTOP_SDL)
     #include "platforms/rcore_desktop_sdl.c"
-#elif (defined(PLATFORM_DESKTOP_RGFW) || defined(PLATFORM_WEB_RGFW))
+#elif defined(PLATFORM_DESKTOP_RGFW) || defined(PLATFORM_WEB_RGFW)
     #include "platforms/rcore_desktop_rgfw.c"
 #elif defined(PLATFORM_DESKTOP_WIN32)
     #include "platforms/rcore_desktop_win32.c"
@@ -579,8 +568,17 @@ const char *TextFormat(const char *text, ...); // Formatting of text with variab
 //Vector2 GetMonitorPosition(int monitor)
 //const char *GetMonitorName(int monitor)
 
+// Clipboard interaction support
+// NOTE: Only working on SDL3, GLFW (Windows) and RGFW (Windows)
+// WARNING: It requires support for some additional flags:
+//  - SUPPORT_MODULE_RTEXTURES
+//  - SUPPORT_FILEFORMAT_BMP (Windows clipboard)
+//  - SUPPORT_FILEFORMAT_PNG (Wayland clipboard)
+//  - SUPPORT_FILEFORMAT_JPG
 //void SetClipboardText(const char *text)
 //const char *GetClipboardText(void)
+//bool SetClipboardImage(Image image)
+//Image GetClipboardImage(void)
 
 //void ShowCursor(void)
 //void HideCursor(void)
@@ -743,7 +741,7 @@ void CloseWindow(void)
 
     // Clear CORE data, in case new window is initialized
     CORE = (CoreData){ 0 };
-    
+
     TRACELOG(LOG_INFO, "Window closed successfully");
 }
 
@@ -860,8 +858,8 @@ bool IsCursorOnScreen(void)
 // Clear background (framebuffer) to color
 void ClearBackground(Color color)
 {
-    rlClearColor(color.r, color.g, color.b, color.a);   // Set clear color
-    rlClearScreenBuffers();                             // Clear current framebuffers
+    rlClearColor(color.r, color.g, color.b, color.a); // Set clear color
+    rlClearScreenBuffers(); // Clear screen framebuffers (color and depth)
 }
 
 // Begin canvas (framebuffer) drawing
@@ -890,8 +888,11 @@ void EndDrawing(void)
     if (automationEventRecording) RecordAutomationEvent();    // Event recording
 #endif
 
+    // NOTE: In custom frame control mode, screeen buffers swap and events polling
+    // should be managed at user side, just be careful with the process order
+
 #if !SUPPORT_CUSTOM_FRAME_CONTROL
-    SwapScreenBuffer();                  // Copy back buffer to front buffer (screen)
+    SwapScreenBuffer();             // Copy back buffer to front buffer (screen)
 
     // Frame time control system
     CORE.Time.current = GetTime();
@@ -909,11 +910,33 @@ void EndDrawing(void)
         double waitTime = CORE.Time.current - CORE.Time.previous;
         CORE.Time.previous = CORE.Time.current;
 
-        CORE.Time.frame += waitTime;    // Total frame time: update + draw + wait
+        CORE.Time.frame += waitTime; // Total frame time: update + draw + wait
     }
 
-    PollInputEvents();      // Poll user events (before next frame update)
+    PollInputEvents(); // Poll user events (before next frame update)
+
+#if SUPPORT_GESTURES_SYSTEM
+    // Send current touch input to gestures system
+    // NOTE: Touch input positions are normalized [0.0f..1.0f] from screen touch/mouse positions
+    GESTURES.input.pointCount = CORE.Input.Touch.pointCount;
+    for (int i = 0; i < MAX_TOUCH_POINTS; i++)
+    {
+        GESTURES.input.pointId[i] = CORE.Input.Touch.pointId[i];
+        GESTURES.input.touchState[i] = CORE.Input.Touch.currentTouchState[i];
+        GESTURES.input.position[i].x = CORE.Input.Touch.currentPosition[i].x/(float)GetScreenWidth();
+        GESTURES.input.position[i].y = CORE.Input.Touch.currentPosition[i].y/(float)GetScreenHeight();
+    }
+
+    UpdateGestures();
 #endif
+
+    // Touch points moved are still down, MOVE is set again on new movement
+    // NOTE: Reset after gestures update, some platforms (web) register input events out of PollInputEvents()
+    for (int i = 0; i < MAX_TOUCH_POINTS; i++)
+    {
+        if (CORE.Input.Touch.currentTouchState[i] == 2) CORE.Input.Touch.currentTouchState[i] = 1; // ACTION: DOWN
+    }
+#endif   // !SUPPORT_CUSTOM_FRAME_CONTROL
 
 #if SUPPORT_SCREEN_CAPTURE
     if (IsKeyPressed(KEY_F12))
@@ -1675,8 +1698,7 @@ void WaitTime(double seconds)
     // System halt functions
     #if defined(_WIN32)
         Sleep((unsigned long)(sleepSeconds*1000.0));
-    #endif
-    #if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__EMSCRIPTEN__)
+    #elif defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__EMSCRIPTEN__)
         struct timespec req = { 0 };
         time_t sec = sleepSeconds;
         long nsec = (sleepSeconds - sec)*1000000000L;
@@ -1685,8 +1707,7 @@ void WaitTime(double seconds)
 
         // NOTE: Use nanosleep() on Unix platforms... usleep() it's deprecated
         while (nanosleep(&req, &req) == -1) continue;
-    #endif
-    #if defined(__APPLE__)
+    #elif defined(__APPLE__)
         usleep(sleepSeconds*1000000.0);
     #endif
 
@@ -2249,7 +2270,7 @@ int FileCopy(const char *srcPath, const char *dstPath)
     {
         // Get full destination directory path
         const char *dstDirPath = GetDirectoryPath(dstPath);
-        
+
         // Check if directory exist or create it otherwise
         if (DirectoryExists(dstDirPath) || (MakeDirectory(dstDirPath) == 0))
         {
@@ -2424,6 +2445,7 @@ bool IsFileExtension(const char *fileName, const char *ext)
 bool IsFileHidden(const char *filePath)
 {
     bool result = false;
+
 #if defined(_WIN32)
     unsigned long attribs = GetFileAttributesA(filePath);
 
@@ -2435,6 +2457,7 @@ bool IsFileHidden(const char *filePath)
 
     if ((basePath[0] == '.') && (strcmp(basePath, ".") != 0) && (strcmp(basePath, "..") != 0)) result = true;
 #endif
+
     return result;
 }
 
@@ -2692,9 +2715,7 @@ const char *GetApplicationDirectory(void)
         appDir[0] = '.';
         appDir[1] = '\\';
     }
-
 #elif defined(__linux__)
-
     unsigned int size = sizeof(appDir);
     ssize_t len = readlink("/proc/self/exe", appDir, size);
 
@@ -2714,9 +2735,7 @@ const char *GetApplicationDirectory(void)
         appDir[0] = '.';
         appDir[1] = '/';
     }
-
 #elif defined(__APPLE__)
-
     uint32_t size = sizeof(appDir);
 
     if (_NSGetExecutablePath(appDir, &size) == 0)
@@ -2736,9 +2755,7 @@ const char *GetApplicationDirectory(void)
         appDir[0] = '.';
         appDir[1] = '/';
     }
-
 #elif defined(__FreeBSD__)
-
     size_t size = sizeof(appDir);
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
 
@@ -2759,9 +2776,7 @@ const char *GetApplicationDirectory(void)
         appDir[0] = '.';
         appDir[1] = '/';
     }
-
 #elif defined(__wasm__)
-
     appDir[0] = '/';
 #endif
 
@@ -3202,7 +3217,7 @@ unsigned char *DecodeDataBase64(const char *text, int *outputSize)
     while ((ending >= 0) && (text[ending] == '=')) { padding++; ending--; }
     int estimatedOutputSize = 3*(dataSize/4) - padding;
     if (estimatedOutputSize < 0) estimatedOutputSize = 0;   // Invalid input, i.e. "QQ=" or "===="
-    int maxOutputSize = 3*(dataSize/4);
+    unsigned int maxOutputSize = 3*(dataSize/4);
 
     // Load some memory to store decoded data
     // NOTE: Allocated enough size to include padding
@@ -3768,7 +3783,7 @@ bool ExportAutomationEventList(AutomationEventList list, const char *fileName)
     for (unsigned int i = 0; i < list.count; i++)
     {
         if ((list.events[i].type < 0) || (list.events[i].type >= MAX_AUTOMATION_EVENT_TYPES)) list.events[i].type = 0;
-        
+
         byteCount += snprintf(txtData + byteCount, 256, "e %i %i %i %i %i %i // Event: %s\n", list.events[i].frame, list.events[i].type,
             list.events[i].params[0], list.events[i].params[1], list.events[i].params[2], list.events[i].params[3], autoEventTypeName[list.events[i].type]);
     }
@@ -3853,8 +3868,8 @@ void PlayAutomationEvent(AutomationEvent event)
             case INPUT_TOUCH_DOWN: CORE.Input.Touch.currentTouchState[event.params[0]] = true; break;           // param[0]: id
             case INPUT_TOUCH_POSITION:      // param[0]: id, param[1]: x, param[2]: y
             {
-                CORE.Input.Touch.position[event.params[0]].x = (float)event.params[1];
-                CORE.Input.Touch.position[event.params[0]].y = (float)event.params[2];
+                CORE.Input.Touch.currentPosition[event.params[0]].x = (float)event.params[1];
+                CORE.Input.Touch.currentPosition[event.params[0]].y = (float)event.params[2];
             } break;
             case INPUT_GAMEPAD_CONNECT: CORE.Input.Gamepad.ready[event.params[0]] = true; break;                // param[0]: gamepad
             case INPUT_GAMEPAD_DISCONNECT: CORE.Input.Gamepad.ready[event.params[0]] = false; break;            // param[0]: gamepad
@@ -4272,14 +4287,14 @@ Vector2 GetMouseWheelMoveV(void)
 // Get touch position X for touch point 0 (relative to screen size)
 int GetTouchX(void)
 {
-    int touchX = (int)CORE.Input.Touch.position[0].x;
+    int touchX = (int)CORE.Input.Touch.currentPosition[0].x;
     return touchX;
 }
 
 // Get touch position Y for touch point 0 (relative to screen size)
 int GetTouchY(void)
 {
-    int touchY = (int)CORE.Input.Touch.position[0].y;
+    int touchY = (int)CORE.Input.Touch.currentPosition[0].y;
     return touchY;
 }
 
@@ -4288,7 +4303,7 @@ Vector2 GetTouchPosition(int index)
 {
     Vector2 position = { -1.0f, -1.0f };
 
-    if (index < MAX_TOUCH_POINTS) position = CORE.Input.Touch.position[index];
+    if (index < MAX_TOUCH_POINTS) position = CORE.Input.Touch.currentPosition[index];
     else TRACELOG(LOG_WARNING, "INPUT: Required touch point out of range (Max touch points: %i)", MAX_TOUCH_POINTS);
 
     return position;
@@ -4565,14 +4580,14 @@ static void RecordAutomationEvent(void)
         if (currentEventList->count == currentEventList->capacity) return;    // Security check
 
         // Event type: INPUT_TOUCH_POSITION
-        if (((int)CORE.Input.Touch.position[id].x != (int)CORE.Input.Touch.previousPosition[id].x) ||
-            ((int)CORE.Input.Touch.position[id].y != (int)CORE.Input.Touch.previousPosition[id].y))
+        if (((int)CORE.Input.Touch.currentPosition[id].x != (int)CORE.Input.Touch.previousPosition[id].x) ||
+            ((int)CORE.Input.Touch.currentPosition[id].y != (int)CORE.Input.Touch.previousPosition[id].y))
         {
             currentEventList->events[currentEventList->count].frame = CORE.Time.frameCounter;
             currentEventList->events[currentEventList->count].type = INPUT_TOUCH_POSITION;
             currentEventList->events[currentEventList->count].params[0] = id;
-            currentEventList->events[currentEventList->count].params[1] = (int)CORE.Input.Touch.position[id].x;
-            currentEventList->events[currentEventList->count].params[2] = (int)CORE.Input.Touch.position[id].y;
+            currentEventList->events[currentEventList->count].params[1] = (int)CORE.Input.Touch.currentPosition[id].x;
+            currentEventList->events[currentEventList->count].params[2] = (int)CORE.Input.Touch.currentPosition[id].y;
 
             TRACELOG(LOG_INFO, "AUTOMATION: Frame: %i | Event type: INPUT_TOUCH_POSITION | Event parameters: %i, %i, %i", currentEventList->events[currentEventList->count].frame, currentEventList->events[currentEventList->count].params[0], currentEventList->events[currentEventList->count].params[1], currentEventList->events[currentEventList->count].params[2]);
             currentEventList->count++;

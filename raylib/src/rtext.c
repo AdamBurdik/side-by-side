@@ -334,6 +334,7 @@ Font GetFontDefault()
 }
 
 // Load Font from file into GPU memory (VRAM)
+// NOTE: Dependant on [rcore]: IsFileExtension()
 Font LoadFont(const char *fileName)
 {
     // Default values for ttf font generation
@@ -382,8 +383,9 @@ Font LoadFont(const char *fileName)
 }
 
 // Load font from file with defined codepoints and generation size
-// NOTE: NULL for codepoints and 0 for codepointCount to load the default character set (32..126),
-// font size is provided in pixels height
+// WARNING: fontSize must be provided in pixels and represents maximum glyph height
+// NOTE: codepoints + codepointCount define array of requested glyphs, use NULL and 0 to load the default character set (32..126)
+// NOTE: Dependant on [rcore]: LoadFileData(), UnloadFileData(), GetFileExtension()
 Font LoadFontEx(const char *fileName, int fontSize, const int *codepoints, int codepointCount)
 {
     Font font = { 0 };
@@ -1038,6 +1040,7 @@ void UnloadFont(Font font)
 }
 
 // Export font as code file, returns true on success
+// NOTE: Dependant on [rcore]: SaveFileText(), GetFileNameWithoutExt()
 bool ExportFontAsCode(Font font, const char *fileName)
 {
     bool result = false;
@@ -1925,7 +1928,8 @@ char *TextReplaceAlloc(const char *text, const char *search, const char *replace
         for (count = 0; (temp = strstr(insertPoint, search)); count++) insertPoint = temp + searchLen;
 
         // Allocate returning string and point temp to it
-        int tempLen = textLen + (replaceLen - searchLen)*count + 1;
+        int tempLen = textLen + count*(replaceLen - searchLen) + 1;
+
         temp = result = (char *)RL_CALLOC(tempLen, sizeof(char));
 
         // First time through the loop, all the variable are set correctly from here on,
@@ -2101,7 +2105,7 @@ char *TextJoin(char **textList, int count, const char *delimiter)
         int textLength = TextLength(textList[i]);
 
         // Make sure joined text could fit inside MAX_TEXT_BUFFER_LENGTH
-        if ((totalLength + textLength + delimiterLen) < MAX_TEXT_BUFFER_LENGTH)
+        if ((totalLength + textLength + ((i < (count - 1))? delimiterLen : 0)) < MAX_TEXT_BUFFER_LENGTH)
         {
             memcpy(textPtr, textList[i], textLength);
             totalLength += textLength;

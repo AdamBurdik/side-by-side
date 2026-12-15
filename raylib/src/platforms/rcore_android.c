@@ -19,7 +19,6 @@
 *
 *   DEPENDENCIES:
 *       - Android NDK: Provides C API to access Android functionality
-*       - gestures: Gestures system for touch-ready devices (or simulated from mouse inputs)
 *
 *
 *   LICENSE: zlib/libpng
@@ -597,14 +596,14 @@ void SetClipboardText(const char *text)
 {
     JNIEnv *env = NULL;
     JavaVM *vm = platform.app->activity->vm;
-    
+
     jint result = (*vm)->AttachCurrentThread(vm, &env, NULL);
     if (result != JNI_OK)
     {
         TRACELOG(LOG_WARNING, "Failed to allocate a thread to set the clipboard text");
         return;
     }
-    
+
     jobject activity = platform.app->activity->clazz;
     if (!activity)
     {
@@ -639,17 +638,17 @@ void SetClipboardText(const char *text)
 const char *GetClipboardText(void)
 {
     static char buffer[MAX_CLIPBOARD_BUFFER_LENGTH] = { 0 };
-    
+
     JNIEnv *env = NULL;
     JavaVM *vm = platform.app->activity->vm;
-    
+
     jint result = (*vm)->AttachCurrentThread(vm, &env, NULL);
     if (result != JNI_OK)
     {
         TRACELOG(LOG_WARNING, "Failed to allocate a thread to get the clipboard text");
         return NULL;
     }
-    
+
     jobject activity = platform.app->activity->clazz;
     if (!activity)
     {
@@ -657,7 +656,7 @@ const char *GetClipboardText(void)
         (*vm)->DetachCurrentThread(vm);
         return NULL;
     }
-    
+
     // Get clipboard manager service
     jclass activityClass = (*env)->GetObjectClass(env, activity);
     jmethodID getSystemService = (*env)->GetMethodID(env, activityClass, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;");
@@ -673,7 +672,7 @@ const char *GetClipboardText(void)
         (*vm)->DetachCurrentThread(vm);
         return NULL;
     }
-    
+
     // ClipData.Item
     jclass clipClass = (*env)->GetObjectClass(env, clip);
     jmethodID getItemAt = (*env)->GetMethodID(env, clipClass, "getItemAt", "(I)Landroid/content/ClipData$Item;");
@@ -687,7 +686,7 @@ const char *GetClipboardText(void)
         (*vm)->DetachCurrentThread(vm);
         return NULL;
     }
-    
+
     jclass charSequenceClass = (*env)->FindClass(env, "java/lang/CharSequence");
     jmethodID toString = (*env)->GetMethodID(env, charSequenceClass, "toString", "()Ljava/lang/String;");
     jstring string = (jstring)(*env)->CallObjectMethod(env, text, toString);
@@ -699,11 +698,21 @@ const char *GetClipboardText(void)
         char *truncate = buffer + MAX_CLIPBOARD_BUFFER_LENGTH - 4;
         sprintf(truncate, "...");
     }
-    
+
     (*env)->ReleaseStringUTFChars(env, string, chars);
     (*vm)->DetachCurrentThread(vm);
-    
+
     return buffer;
+}
+
+// Set clipboard image content
+bool SetClipboardImage(Image image)
+{
+    bool result = false;
+
+    TRACELOG(LOG_WARNING, "SetClipboardImage() not implemented on target platform");
+
+    return result;
 }
 
 // Get clipboard image
@@ -711,7 +720,7 @@ Image GetClipboardImage(void)
 {
     Image image = { 0 };
 
-    TRACELOG(LOG_WARNING, "GetClipboardImage() not implemented on target platform");
+    TRACELOG(LOG_WARNING, "Clipboard image retrieving not implemented");
 
     return image;
 }
@@ -851,12 +860,6 @@ const char *GetKeyName(int key)
 // Register all input events
 void PollInputEvents(void)
 {
-#if SUPPORT_GESTURES_SYSTEM
-    // NOTE: Gestures update must be called every frame to reset gestures correctly
-    // because ProcessGestureEvent() is called on an event, not every frame
-    UpdateGestures();
-#endif
-
     // Reset keys/chars pressed registered
     CORE.Input.Keyboard.keyPressedQueueCount = 0;
     CORE.Input.Keyboard.charPressedQueueCount = 0;
@@ -880,8 +883,11 @@ void PollInputEvents(void)
     // Register previous touch states
     for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.previousTouchState[i] = CORE.Input.Touch.currentTouchState[i];
 
+    // Register previous touch positions
+    for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.previousPosition[i] = CORE.Input.Touch.currentPosition[i];
+
     // Reset touch positions
-    //for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.position[i] = (Vector2){ 0, 0 };
+    //for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.currentPosition[i] = (Vector2){ 0, 0 };
 
     // Register previous keys states
     // NOTE: Android supports up to 260 keys
@@ -1462,7 +1468,7 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
         // Register touch points position
         touchRaw.position[i] = (Vector2){ AMotionEvent_getX(event, i), AMotionEvent_getY(event, i) };
 
-        // Normalize CORE.Input.Touch.position[i] for CORE.Window.screen.width and CORE.Window.screen.height
+        // Normalize CORE.Input.Touch.currentPosition[i] for CORE.Window.screen.width and CORE.Window.screen.height
         float widthRatio = (float)(CORE.Window.screen.width + CORE.Window.renderOffset.x)/(float)CORE.Window.display.width;
         float heightRatio = (float)(CORE.Window.screen.height + CORE.Window.renderOffset.y)/(float)CORE.Window.display.height;
         touchRaw.position[i].x = touchRaw.position[i].x*widthRatio - (float)CORE.Window.renderOffset.x/2;
@@ -1486,43 +1492,6 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
             }
         }
     }
-
-#if SUPPORT_GESTURES_SYSTEM
-    GestureEvent gestureEvent = { 0 };
-
-    gestureEvent.pointCount = 0;
-
-    // Register touch actions
-    if (flags == AMOTION_EVENT_ACTION_DOWN) gestureEvent.touchAction = TOUCH_ACTION_DOWN;
-    else if (flags == AMOTION_EVENT_ACTION_UP) gestureEvent.touchAction = TOUCH_ACTION_UP;
-    else if (flags == AMOTION_EVENT_ACTION_MOVE) gestureEvent.touchAction = TOUCH_ACTION_MOVE;
-    else if (flags == AMOTION_EVENT_ACTION_CANCEL) gestureEvent.touchAction = TOUCH_ACTION_CANCEL;
-
-    for (int i = 0; (i < touchRaw.pointCount) && (i < MAX_TOUCH_POINTS); i++)
-    {
-        // If the touchPoint is hover, Ignore it
-        bool hover = false;
-        for (int j = 0; j < MAX_TOUCH_POINTS; j++)
-        {
-            // Check if the touchPoint is in hoverPointers
-            if (touchRaw.hoverPoints[j] == touchRaw.pointId[i])
-            {
-                hover = true;
-                break;
-            }
-        }
-        if (hover) continue;
-
-        gestureEvent.pointId[gestureEvent.pointCount] = touchRaw.pointId[i];
-        gestureEvent.position[gestureEvent.pointCount] = touchRaw.position[i];
-        gestureEvent.position[gestureEvent.pointCount].x /= (float)GetScreenWidth();
-        gestureEvent.position[gestureEvent.pointCount].y /= (float)GetScreenHeight();
-        gestureEvent.pointCount++;
-    }
-
-    // Gesture data is sent to gestures system for processing
-    ProcessGestureEvent(gestureEvent);
-#endif
 
     if (flags == AMOTION_EVENT_ACTION_HOVER_EXIT)
     {
@@ -1565,22 +1534,28 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
         if (hover) continue;
 
         CORE.Input.Touch.pointId[CORE.Input.Touch.pointCount] = touchRaw.pointId[i];
-        CORE.Input.Touch.position[CORE.Input.Touch.pointCount] = touchRaw.position[i];
+        CORE.Input.Touch.currentPosition[CORE.Input.Touch.pointCount] = touchRaw.position[i];
         CORE.Input.Touch.pointCount++;
     }
 
     // When all touchpoints are tapped and released really quickly, this event is generated
     if (flags == AMOTION_EVENT_ACTION_CANCEL) CORE.Input.Touch.pointCount = 0;
 
-    if (CORE.Input.Touch.pointCount > 0) CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 1;
-    else CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 0;
+    // Register touch points actions, movement only while touch point is down
+    for (int i = 0; i < MAX_TOUCH_POINTS; i++)
+    {
+        if (i >= CORE.Input.Touch.pointCount) CORE.Input.Touch.currentTouchState[i] = 0; // ACTION: UP
+        else if (CORE.Input.Touch.currentTouchState[i] == 0) CORE.Input.Touch.currentTouchState[i] = 1; // ACTION: DOWN
+        else if (Vector2Distance(CORE.Input.Touch.currentPosition[i], CORE.Input.Touch.previousPosition[i]) > 3.0f)
+            CORE.Input.Touch.currentTouchState[i] = 2; // ACTION: MOVE
+    }
 
     // Stores the previous position of touch[0] only while it's active to calculate the delta
     if (flags == AMOTION_EVENT_ACTION_MOVE) CORE.Input.Mouse.previousPosition = CORE.Input.Mouse.currentPosition;
-    else CORE.Input.Mouse.previousPosition = CORE.Input.Touch.position[0];
+    else CORE.Input.Mouse.previousPosition = CORE.Input.Touch.currentPosition[0];
 
     // Map touch[0] as mouse input for convenience
-    CORE.Input.Mouse.currentPosition = CORE.Input.Touch.position[0];
+    CORE.Input.Mouse.currentPosition = CORE.Input.Touch.currentPosition[0];
     CORE.Input.Mouse.currentWheelMove = (Vector2){ 0.0f, 0.0f };
 
     return 0;
