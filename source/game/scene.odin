@@ -20,9 +20,11 @@ switch_scene :: proc(state: ^GameState, scene: Scene) {
 	switch scene {
 	case .MAIN_MENU:
 	case .GAMEPLAY:
-		// state.gameplay_state = {}
+		state.gameplay_state.player_a.type = .PLAYER_A
+		state.gameplay_state.player_b.type = .PLAYER_B
 
-		load_level(state, 0)
+		state.gameplay_state.current_level = 1
+		load_level_1(state)
 	case .CONNECTION:
 	case .LOBBY:
 

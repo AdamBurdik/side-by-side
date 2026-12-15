@@ -92,8 +92,9 @@ handle_packet :: proc(client: ^Client, state: ^GameState, line: string) {
 
 	case "PARTNER_LEFT":
 		client.is_partner_here = false
-		client.room_id = -1
+		// client.room_id = -1
 		client.last_error = "Partner disconnected"
+		switch_scene(state, .LOBBY)
 
 	case "ACTION":
 		if len(parts) < 2 do return

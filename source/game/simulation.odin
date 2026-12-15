@@ -7,18 +7,66 @@ Action :: enum {
 	MOVE_RIGHT,
 }
 
+is_out_of_bounds :: proc(state: ^GameState, coord: Coord) -> bool {
+	return coord.x < 0 || coord.y < 0 || coord.x >= BOARD_WIDTH || coord.y >= BOARD_HEIGHT
+}
+
+is_out_of_bounds_for_player :: proc(
+	state: ^GameState,
+	coord: Coord,
+	player_type: PlayerType,
+) -> bool {
+	if is_out_of_bounds(state, coord) {
+		return true
+	}
+
+	if player_type == .PLAYER_A {
+		return coord.x >= HALF_WIDTH
+	} else {
+		return coord.x < HALF_WIDTH + 1
+	}
+}
+
+is_tile_blocked :: proc(state: ^GameState, coord: Coord) -> bool {
+	return state.gameplay_state.tiles[coord] == 1
+}
+
+move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
+	target_coord := Coord{player.pos.x + offset_x, player.pos.y + offset_y}
+
+	if is_out_of_bounds_for_player(state, target_coord, player.type) do return
+	if is_tile_blocked(state, target_coord) do return
+
+	// Check if there is box on the target tile
+	if box, exists := state.gameplay_state.boxes[target_coord]; exists {
+		box_target := Coord{target_coord.x + offset_x, target_coord.y + offset_y}
+
+		if is_out_of_bounds_for_player(state, box_target, player.type) ||
+		   has_box(state, box_target) {
+			return
+		}
+
+		// Move the box in the map and update its internal position
+		delete_key(&state.gameplay_state.boxes, target_coord)
+		state.gameplay_state.boxes[box_target] = box
+	}
+
+	player.pos = target_coord
+}
+
 apply_action :: proc(state: ^GameState, action: Action, player_type: PlayerType) {
-	coord := get_player_pos(state, player_type)
+	player := get_player(state, player_type)
+	coord := player.pos
 
 	switch action {
 	case .MOVE_UP:
-		coord.y -= 1
+		move(state, player, 0, -1)
 	case .MOVE_DOWN:
-		coord.y += 1
+		move(state, player, 0, 1)
 	case .MOVE_LEFT:
-		coord.x -= 1
+		move(state, player, -1, 0)
 	case .MOVE_RIGHT:
-		coord.x += 1
+		move(state, player, 1, 0)
 	}
 }
 

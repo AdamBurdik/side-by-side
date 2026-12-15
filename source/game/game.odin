@@ -31,6 +31,8 @@ GameState :: struct {
 }
 
 init :: proc() {
+	init_assets()
+
 	run = true
 	when ODIN_OS == .JS {
 		rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})

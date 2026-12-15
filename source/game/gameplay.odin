@@ -4,10 +4,12 @@ import "core:log"
 import random "core:math/rand"
 import rl "vendor:raylib"
 
-
-BOARD_WIDTH :: 20
+BOARD_WIDTH :: 27
 BOARD_HEIGHT :: 10
 TILE_SIZE :: 24
+
+HALF_WIDTH :: BOARD_WIDTH / 2
+PEEK_TILES :: 5
 
 ModeType :: enum {
 	LOCAL,
@@ -19,12 +21,20 @@ PlayerType :: enum {
 	PLAYER_B,
 }
 
+Player :: struct {
+	type: PlayerType,
+	pos:  Coord,
+}
+
 GameplayState :: struct {
-	player_a_pos:   Coord,
-	player_b_pos:   Coord,
+	player_a:       Player,
+	player_b:       Player,
 	tiles:          map[Coord]i32,
 	mode:           ModeType,
 	primary_player: PlayerType,
+	boxes:          map[Coord]Box,
+	current_level:  i32,
+	locks:          map[Coord]Lock,
 }
 
 Coord :: struct {
@@ -32,77 +42,102 @@ Coord :: struct {
 	y: i32,
 }
 
-load_level :: proc(state: ^GameState, level_id: i32) {
+unload_level :: proc(state: ^GameState) {
 	clear(&state.gameplay_state.tiles)
+	clear(&state.gameplay_state.boxes)
+	clear(&state.gameplay_state.locks)
+}
 
-	for y: i32 = 0; y < BOARD_HEIGHT; y += 1 {
-		for x: i32 = 0; x < BOARD_WIDTH / 2 - 1; x += 1 {
-			state.gameplay_state.tiles[{x, y}] = random.int32_range(0, 2)
-		}
+update_level :: proc(state: ^GameState) {
+	switch state.gameplay_state.current_level {
+	case 1:
+		update_level_1(state)
 	}
+}
 
-	for y: i32 = 0; y < BOARD_HEIGHT; y += 1 {
-		for x: i32 = BOARD_WIDTH / 2; x < BOARD_WIDTH; x += 1 {
-			state.gameplay_state.tiles[{x, y}] = random.int32_range(0, 2)
-		}
+get_view_bounds :: proc(primary: PlayerType) -> (min_x: i32, max_x: i32) {
+	if primary == .PLAYER_A {
+		return 0, HALF_WIDTH + 1 + PEEK_TILES
+	} else {
+		return HALF_WIDTH - PEEK_TILES, BOARD_WIDTH
 	}
+}
 
-	// Starting positions
-	state.gameplay_state.player_a_pos = {3, 3}
-	state.gameplay_state.player_b_pos = {14, 1}
+get_board_offset_x :: proc(primary: PlayerType) -> f32 {
+	min_x, max_x := get_view_bounds(primary)
+	if primary == .PLAYER_A {
+		return -f32(min_x * TILE_SIZE)
+	} else {
+		return f32(VIRTUAL_WIDTH) - f32(max_x * TILE_SIZE)
+	}
+}
+
+draw_level :: proc(state: ^GameState) {
+	rl.DrawTextureEx(
+		level1_texture,
+		{get_board_offset_x(state.gameplay_state.primary_player), 30},
+		0,
+		1,
+		rl.WHITE,
+	)
 }
 
 draw_tiles :: proc(state: ^GameState) {
+	primary := state.gameplay_state.primary_player
+	min_x, max_x := get_view_bounds(primary)
+	tile_offset := get_board_offset_x(primary)
+
 	for coord, tile_id in state.gameplay_state.tiles {
-		color: rl.Color
-		switch tile_id {
-		case 0:
-			color = rl.GRAY
-		case 1:
-			color = rl.DARKGRAY
-		case 2:
-			color = rl.ORANGE
+		if coord.x < min_x || coord.x >= max_x {
+			continue
 		}
 
-		rl.DrawRectangleRec(
-			{
-				f32(coord.x * TILE_SIZE),
-				f32(coord.y * TILE_SIZE) + TILE_SIZE + 6,
-				TILE_SIZE,
-				TILE_SIZE,
-			},
-			color,
-		)
+		x := f32(coord.x * TILE_SIZE) + tile_offset
+		y := f32(coord.y * TILE_SIZE) + TILE_SIZE + 6
+
+		box, exists := &state.gameplay_state.boxes[coord]
+		if exists {
+			rl.DrawTextureEx(get_box_texture(box), {x, y}, 0, 1, rl.WHITE)
+		}
+
+		lock, lock_exists := state.gameplay_state.locks[coord]
+		if lock_exists {
+			if lock.is_unlocked do continue
+			rl.DrawTextureEx(get_lock_texture(lock.color), {x, y}, 0, 1, rl.WHITE)
+		}
 	}
 }
 
 draw_players :: proc(state: ^GameState) {
-	coord_a := state.gameplay_state.player_a_pos
+	primary := state.gameplay_state.primary_player
+	min_x, max_x := get_view_bounds(primary)
+	tile_offset := get_board_offset_x(primary)
 
-	rl.DrawRectangleRec(
-		{
-			f32(coord_a.x * TILE_SIZE),
-			f32(coord_a.y * TILE_SIZE) + TILE_SIZE + 6,
-			TILE_SIZE,
-			TILE_SIZE,
-		},
-		rl.RED,
-	)
+	coord_a := state.gameplay_state.player_a.pos
+	if coord_a.x >= min_x && coord_a.x < max_x {
+		rl.DrawTextureEx(
+			red_player_texture,
+			{f32(coord_a.x * TILE_SIZE) + tile_offset, f32(coord_a.y * TILE_SIZE) + TILE_SIZE + 6},
+			0,
+			1,
+			rl.WHITE,
+		)
+	}
 
-	coord_b := state.gameplay_state.player_b_pos
-
-	rl.DrawRectangleRec(
-		{
-			f32(coord_b.x * TILE_SIZE),
-			f32(coord_b.y * TILE_SIZE) + TILE_SIZE + 6,
-			TILE_SIZE,
-			TILE_SIZE,
-		},
-		rl.BLUE,
-	)
+	coord_b := state.gameplay_state.player_b.pos
+	if coord_b.x >= min_x && coord_b.x < max_x {
+		rl.DrawTextureEx(
+			blue_player_texture,
+			{f32(coord_b.x * TILE_SIZE) + tile_offset, f32(coord_b.y * TILE_SIZE) + TILE_SIZE + 6},
+			0,
+			1,
+			rl.WHITE,
+		)
+	}
 }
 
 draw_gameplay_state :: proc(state: ^GameState) {
+	draw_level(state)
 	draw_tiles(state)
 	draw_players(state)
 }
@@ -135,14 +170,22 @@ update_gameplay_state :: proc(state: ^GameState) {
 			execute_action(state, .MOVE_RIGHT, .PLAYER_B)
 		}
 	}
+
+	update_level(state)
 }
 
-get_player_pos :: proc(state: ^GameState, player_type: PlayerType) -> ^Coord {
-	switch player_type {
-	case .PLAYER_A:
-		return &state.gameplay_state.player_a_pos
-	case .PLAYER_B:
-		return &state.gameplay_state.player_b_pos
+get_player :: proc(state: ^GameState, player_type: PlayerType) -> ^Player {
+	if player_type == .PLAYER_A {
+		return &state.gameplay_state.player_a
+	} else {
+		return &state.gameplay_state.player_b
 	}
-	log.panicf("Somehow unhandled player enum type")
+}
+
+get_primary_player :: proc(state: ^GameState) -> ^Player {
+	if state.gameplay_state.primary_player == .PLAYER_A {
+		return &state.gameplay_state.player_a
+	} else {
+		return &state.gameplay_state.player_b
+	}
 }

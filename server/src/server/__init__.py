@@ -139,6 +139,7 @@ async def run_session(conn: ClientConn) -> None:
 
                 target_id = int(parts[1])
                 peers = rooms.get(target_id)
+                print(f"Peers: {peers}")
                 if peers is None or len(peers) >= 2:
                     await send_msg(conn, "ERR ROOM_UNAVAILABLE")
                     continue
@@ -158,14 +159,21 @@ async def run_session(conn: ClientConn) -> None:
         pass
     finally:
         if room_id is not None and room_id in rooms:
-            peers = rooms.pop(room_id)
+            peers = rooms[room_id]
             for peer in peers:
                 if peer is not conn:
                     try:
                         await send_msg(peer, "PARTNER_LEFT")
                     except Exception:
                         pass
-            print(f"[ROOM] Closed {room_id}")
+
+            peers.remove(conn)
+            print(f"[ROOM] Player left {room_id}")
+            if len(peers) < 1:
+                # Delete room
+                rooms[room_id] = None
+                print(f"[ROOM] Closed {room_id}")
+                
 
         conn.writer.close()
         try:
