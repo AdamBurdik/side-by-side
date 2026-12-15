@@ -7,8 +7,8 @@
 
 	<title>Odin + Raylib on the web</title>
 	<link rel="icon" type="image/png" href="icon.png">
-	<meta name="title" content="Odin + Raylib on the web">
-	<meta name="description" content="Make games using Odin + Raylib that work in the browser">
+	<meta name="title" content="Side by side">
+	<!-- <meta name="description" content="Make games using Odin + Raylib that work in the browser"> -->
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 
 	<style>
@@ -293,6 +293,59 @@
 				window.requestAnimationFrame(do_main_update);
 			},
 		};
+
+		// Web Sockets shit that will be used instead of tcp sockets on web
+		window._ws = null;
+		window._wsQueue = [];
+		window._wsOutbox = [];
+		window._wsState = 0;
+
+		window.js_ws_connect = (url) => {
+			if (window._ws) window._ws.close();
+			window._wsQueue = [];
+			window._wsOutbox = [];
+			window._wsState = 1;
+
+			const ws = new WebSocket(url);
+			ws.onopen = () => {
+				window._wsState = 2;
+				for (const msg of window._wsOutbox) ws.send(msg);
+				window._wsOutbox = [];
+			};
+			ws.onclose = () => { window._wsState = 0; };
+			ws.onerror = () => { window._wsState = 0; };
+			ws.onmessage = (ev) => {
+				if (typeof ev.data === "string") window._wsQueue.push(ev.data);
+			};
+			window._ws = ws;
+		};
+
+		window.js_ws_send = (msg) => {
+			if (window._ws && window._wsState === 2) {
+				window._ws.send(msg);
+			} else if (window._wsState === 1) {
+				window._wsOutbox.push(msg);
+			}
+		};
+
+		window.js_ws_close = () => {
+			if (window._ws) window._ws.close();
+			window._wsState = 0;
+		};
+
+		Object.assign(odinImports.env, {
+			js_ws_connect: (urlPtr, urlLen) => window.js_ws_connect(odinMemoryInterface.loadString(urlPtr, urlLen)),
+			js_ws_send: (msgPtr, msgLen) => window.js_ws_send(odinMemoryInterface.loadString(msgPtr, msgLen)),
+			js_ws_poll: (outBufPtr, maxLen) => {
+				if (window._wsQueue.length === 0) return 0;
+				const msg = window._wsQueue.shift();
+				const bytes = new TextEncoder().encode(msg);
+				const len = Math.min(bytes.length, maxLen);
+				new Uint8Array(exports.memory.buffer, outBufPtr, len).set(bytes.subarray(0, len));
+				return len;
+			},
+			js_ws_close: () => window.js_ws_close(),
+		});
 	</script>
 
 	<!-- Emscripten injects its javascript here -->

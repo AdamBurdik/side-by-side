@@ -9,12 +9,10 @@ ConnectionState :: struct {
 	room_id_buffer: [10]u8,
 	room_id_edit:   bool,
 	local_error:    string,
-	role:           PlayerType,
 }
 
 reset_connection_state :: proc(connection_state: ^ConnectionState) {
 	connection_state^ = {
-		role = .PLAYER_A,
 	}
 }
 
@@ -29,10 +27,8 @@ update_connection_state :: proc(state: ^GameState) {
 	}
 
 	if client.is_active && client.room_id != -1 && client.is_partner_here {
-		role := connection_state.role
 		switch_scene(state, .GAMEPLAY)
 		state.gameplay_state.mode = .ONLINE
-		state.gameplay_state.primary_player = role
 	}
 }
 

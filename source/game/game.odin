@@ -64,6 +64,7 @@ update :: proc() {
 	case .CONNECTION:
 		update_connection_state(&game_state)
 	case .LOBBY:
+		update_lobby_state(&game_state)
 	}
 
 	// -- Virtual Drawing --

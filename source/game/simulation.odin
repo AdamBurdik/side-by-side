@@ -7,7 +7,7 @@ Action :: enum {
 	MOVE_RIGHT,
 }
 
-execute_action :: proc(state: ^GameState, action: Action, player_type: PlayerType) {
+apply_action :: proc(state: ^GameState, action: Action, player_type: PlayerType) {
 	coord := get_player_pos(state, player_type)
 
 	switch action {
@@ -19,5 +19,13 @@ execute_action :: proc(state: ^GameState, action: Action, player_type: PlayerTyp
 		coord.x -= 1
 	case .MOVE_RIGHT:
 		coord.x += 1
+	}
+}
+
+execute_action :: proc(state: ^GameState, action: Action, player_type: PlayerType) {
+	apply_action(state, action, player_type)
+
+	if state.client.is_active && state.gameplay_state.mode == .ONLINE {
+		send_action(&game_state.client, action)
 	}
 }

@@ -2,6 +2,7 @@ package game
 
 import "core:fmt"
 import "core:strings"
+import "core:log"
 import rl "vendor:raylib"
 
 draw_lobby_state :: proc(state: ^GameState) {
@@ -17,4 +18,7 @@ draw_lobby_state :: proc(state: ^GameState) {
 		0,
 		rl.WHITE,
 	)
+}
+
+update_lobby_state :: proc(state: ^GameState) {
 }
