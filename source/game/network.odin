@@ -30,6 +30,7 @@ stop_network_client :: proc(client: ^Client) {
 
 host_room :: proc(client: ^Client) {
 	net_send_line(client, "HOST")
+	// ahoj
 }
 
 connect_room :: proc(client: ^Client, id: i32) {
