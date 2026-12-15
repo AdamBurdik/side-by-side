@@ -49,7 +49,7 @@ move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 		box_target := Coord{target_coord.x + offset_x, target_coord.y + offset_y}
 
 		if is_out_of_bounds_for_player(state, box_target, player.type) ||
-		   has_box(state, box_target) {
+		   has_box(state, box_target) || is_tile_blocked(state, box_target) {
 			return
 		}
 
