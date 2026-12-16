@@ -2,10 +2,11 @@ package game
 
 BoxColor :: enum {
     BROWN,
+    YELLOW,
+    GREEN,
 }
 
 Box :: struct {
-	id:  i32,
     color: BoxColor,
 }
 

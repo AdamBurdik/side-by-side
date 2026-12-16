@@ -25,6 +25,10 @@ brown_box_texture: rl.Texture
 green_lock_texture: rl.Texture
 yellow_lock_texture: rl.Texture
 
+// Triggers
+green_trigger_texture: rl.Texture
+yellow_trigger_texture: rl.Texture
+
 level1_texture: rl.Texture
 
 init_assets :: proc() {
@@ -51,6 +55,9 @@ load_assets :: proc() {
 	green_lock_texture = load_texture("root/green_lock.png")
 	yellow_lock_texture = load_texture("root/yellow_lock.png")
 
+	green_trigger_texture = load_texture("root/green_trigger.png")
+	yellow_trigger_texture = load_texture("root/yellow_trigger.png")
+
 	level1_texture = load_texture("root/level1.png")
 }
 
@@ -66,20 +73,51 @@ load_texture :: proc(name: string) -> rl.Texture {
 	return texture
 }
 
+get_tile_texture :: proc(tile_id: TileId) -> rl.Texture {
+	switch tile_id {
+	case .EMPTY:
+		return tile_texture
+	case .WALL:
+		return blocked_tile_texture
+	}
+	log.panicf("Unhandled TileId case")
+}
+
 get_box_texture :: proc(box: ^Box) -> rl.Texture {
 	switch box.color {
+	case .YELLOW:
+	// TODO: finish
+	case .GREEN:
+	// TODO: finish
 	case .BROWN:
 		return brown_box_texture
 	}
 	log.panicf("Unhandled BoxColor case")
 }
 
-get_lock_texture :: proc(lock: LockColor) -> rl.Texture {
+get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 	switch lock {
 	case .GREEN:
 		return green_lock_texture
 	case .YELLOW:
 		return yellow_lock_texture
+	case .BROWN:
+	// TODO: finish5
 	}
 	log.panicf("Unhandled LockColor case")
+}
+
+get_trigger_texture :: proc(trigger: ^Trigger) -> rl.Texture {
+	if trigger.type == .BOX {
+		switch trigger.box_color {
+		case .BROWN:
+		// TODO: finish
+		case .YELLOW:
+			return yellow_trigger_texture
+		case .GREEN:
+			return green_trigger_texture
+		}
+	}
+
+	log.panicf("Unhandled TriggerType case")
 }

@@ -26,15 +26,21 @@ Player :: struct {
 	pos:  Coord,
 }
 
+TileId :: enum {
+	EMPTY,
+	WALL,
+}
+
 GameplayState :: struct {
 	player_a:       Player,
 	player_b:       Player,
-	tiles:          map[Coord]i32,
+	tiles:          map[Coord]TileId,
 	mode:           ModeType,
 	primary_player: PlayerType,
 	boxes:          map[Coord]Box,
 	current_level:  i32,
 	locks:          map[Coord]Lock,
+	triggers:       map[Coord]Trigger,
 }
 
 Coord :: struct {
@@ -46,13 +52,6 @@ unload_level :: proc(state: ^GameState) {
 	clear(&state.gameplay_state.tiles)
 	clear(&state.gameplay_state.boxes)
 	clear(&state.gameplay_state.locks)
-}
-
-update_level :: proc(state: ^GameState) {
-	switch state.gameplay_state.current_level {
-	case 1:
-		update_level_1(state)
-	}
 }
 
 get_view_bounds :: proc(primary: PlayerType) -> (min_x: i32, max_x: i32) {
@@ -72,16 +71,6 @@ get_board_offset_x :: proc(primary: PlayerType) -> f32 {
 	}
 }
 
-draw_level :: proc(state: ^GameState) {
-	rl.DrawTextureEx(
-		level1_texture,
-		{get_board_offset_x(state.gameplay_state.primary_player), 30},
-		0,
-		1,
-		rl.WHITE,
-	)
-}
-
 draw_tiles :: proc(state: ^GameState) {
 	primary := state.gameplay_state.primary_player
 	min_x, max_x := get_view_bounds(primary)
@@ -95,15 +84,22 @@ draw_tiles :: proc(state: ^GameState) {
 		x := f32(coord.x * TILE_SIZE) + tile_offset
 		y := f32(coord.y * TILE_SIZE) + TILE_SIZE + 6
 
-		box, exists := &state.gameplay_state.boxes[coord]
-		if exists {
-			rl.DrawTextureEx(get_box_texture(box), {x, y}, 0, 1, rl.WHITE)
+		rl.DrawTextureEx(get_tile_texture(tile_id), {x, y}, 0, 1, rl.WHITE)
+
+		trigger, trigger_exist := &state.gameplay_state.triggers[coord]
+		if trigger_exist {
+			rl.DrawTextureEx(get_trigger_texture(trigger), {x, y}, 0, 1, rl.WHITE)
 		}
 
 		lock, lock_exists := state.gameplay_state.locks[coord]
 		if lock_exists {
 			if lock.is_unlocked do continue
 			rl.DrawTextureEx(get_lock_texture(lock.color), {x, y}, 0, 1, rl.WHITE)
+		}
+
+		box, exists := &state.gameplay_state.boxes[coord]
+		if exists {
+			rl.DrawTextureEx(get_box_texture(box), {x, y}, 0, 1, rl.WHITE)
 		}
 	}
 }
@@ -137,7 +133,6 @@ draw_players :: proc(state: ^GameState) {
 }
 
 draw_gameplay_state :: proc(state: ^GameState) {
-	draw_level(state)
 	draw_tiles(state)
 	draw_players(state)
 }
