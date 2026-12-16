@@ -60,6 +60,13 @@ move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 		state.gameplay_state.boxes[box_target] = box
 	}
 
+	if trigger, exists := state.gameplay_state.triggers[target_coord]; exists {
+		if trigger.type == .RESET_LEVEL {
+			reset_level(state)
+			return
+		}
+	}
+
 	player.pos = target_coord
 }
 

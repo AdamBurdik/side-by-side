@@ -3,6 +3,7 @@ package game
 TriggerType :: enum {
     BOX,
     PLAYER_EXIT,
+    RESET_LEVEL,
 }
 
 Trigger :: struct {

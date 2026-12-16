@@ -37,6 +37,8 @@ yellow_trigger_texture: rl.Texture
 red_trigger_texture: rl.Texture
 blue_trigger_texture: rl.Texture
 
+instruction_note_1_texture: rl.Texture
+
 level1_texture: rl.Texture
 
 init_assets :: proc() {
@@ -74,6 +76,8 @@ load_assets :: proc() {
 	yellow_trigger_texture = load_texture("root/yellow_trigger.png")
 	red_trigger_texture = load_texture("root/red_trigger.png")
 	blue_trigger_texture = load_texture("root/blue_trigger.png")
+
+	instruction_note_1_texture = load_texture("root/instruction_note_1.png")
 
 	level1_texture = load_texture("root/level1.png")
 }
@@ -132,21 +136,32 @@ get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 	log.panicf("Unhandled LockColor case")
 }
 
-get_trigger_texture :: proc(trigger: ^Trigger) -> rl.Texture {
+get_trigger_texture :: proc(trigger: ^Trigger) -> (exists: bool, texture: rl.Texture) {
 	if trigger.type == .BOX || trigger.type == .PLAYER_EXIT {
 		switch trigger.box_color {
 		case .BROWN:
 			// Does not exist
 		case .YELLOW:
-			return yellow_trigger_texture
+			return true, yellow_trigger_texture
 		case .GREEN:
-			return green_trigger_texture
+			return true, green_trigger_texture
 		case .RED:
-			return red_trigger_texture
+			return true, red_trigger_texture
 		case .BLUE:
-			return blue_trigger_texture
+			return true, blue_trigger_texture
 		}
+	}
+	if trigger.type == .RESET_LEVEL {
+		return false, {}
 	}
 
 	log.panicf("Unhandled TriggerType case")
+}
+
+get_other_shit_texture :: proc(other_shit: OtherShit) -> rl.Texture {
+	switch other_shit {
+	case .INSTRUCTION_NOTE_1: return instruction_note_1_texture
+	}
+
+	log.panicf("Unhandled OtherShit case")
 }

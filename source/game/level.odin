@@ -34,6 +34,8 @@ LevelDefinition :: struct {
 // 1 = first player spawn
 // 2 = second player spawn
 
+// x = reset level
+
 
 LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 	.FIRSTTT = {
@@ -53,39 +55,67 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 	.SECOND = {
 		layout = {
 			"###########################",
-			"#        #   #   #        #",
-			"#        # a # b #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        #   #   #        #",
-			"#        ##Y###G##        #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#            #            #",
-			"#     1      #       2    #",
-			"#       +  g # y  +       #",
-			"#            #            #",
+			"###################       #",
+			"###################   b   #",
+			"###################       #",
+			"###################  g +  #",
+			"###################       #",
+			"###################       #",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"####################x# #x##",
+			"####################g#r#y##",
+			"###################       #",
+			"###################  ggg  #",
+			"###################       #",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"####################x#x# ##",
+			"####################r#g#t##",
+			"#################### # # ##",
+			"###################       #",
+			"###################  ttt  #",
+			"###################       #",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"####################x# #x##",
+			"####################y#g#r##",
+			"#################### # # ##",
+			"###################       #",
+			"###################  rrr  #",
+			"###################       #",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"####################x# #x##",
+			"####################g#y#t##",
+			"#################### # # ##",
+			"###################       #",
+			"###################  ttt  #",
+			"###################       #",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### # # ##",
+			"#################### #x#x##",
+			"####################r#g#y##",
+			"#####   ###########       #",
+			"##### a ###########  yyy  #",
+			"#####   ###########       #",
+			"######G############# # # ##",
+			"#            ####### # # ##",
+			"# ]          ####### # # ##",
+			"#            ####### #x#x##",
+			"#            #######t#y#r##",
+			"#            ####### # # ##",
+			"#     1      #    #       #",
+			"#            #    #  ggg  #",
+			"#            #    #   2   #",
 			"###########################",
 		},
 	},
@@ -95,7 +125,7 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 	level := &LEVEL_DEFINITIONS[level_id]
 	state.gameplay_state.current_level = level_id
 	game_state.gameplay_state.board_height = i32(len(level.layout))
-	
+
 	for row, y in level.layout {
 		for c, x in row {
 			coord := Coord{i32(x), i32(y)}
@@ -165,6 +195,11 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 					box_color = .BLUE,
 				}
 				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'x':
+				state.gameplay_state.triggers[coord] = {
+					type = .RESET_LEVEL,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
 
 			// Boxes
 			case '%':
@@ -191,6 +226,11 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 			case '2':
 				state.gameplay_state.player_b.pos = coord
 				state.gameplay_state.tiles[coord] = .EMPTY
+
+			// Other shit
+			case ']':
+				state.gameplay_state.other_shit[coord] = .INSTRUCTION_NOTE_1
+				state.gameplay_state.tiles[coord] = .EMPTY
 			}
 		}
 	}
@@ -212,17 +252,22 @@ update_level :: proc(state: ^GameState) {
 	red_at_exit := false
 	blue_at_exit := false
 
+	for _, &lock in state.gameplay_state.locks {
+		lock.is_unlocked = false
+	}
+
 	for coord, trigger in state.gameplay_state.triggers {
 		if trigger.type == .BOX {
-			locks := get_locks_by_color(state, trigger.box_color)
-			if len(locks) <= 0 {
+			box, box_exists := state.gameplay_state.boxes[coord]
+			if !box_exists {
 				continue
 			}
 
-			box, box_exists := state.gameplay_state.boxes[coord]
-
-			for &lock in locks {
-				lock.is_unlocked = trigger.box_color == lock.color if box_exists else false
+			if box.color == trigger.box_color || box.color == .BROWN {
+				locks := get_locks_by_color(state, trigger.box_color)
+				for &lock in locks {
+					lock.is_unlocked = true
+				}
 			}
 		} else if trigger.type == .PLAYER_EXIT {
 			if trigger.box_color == .RED && coord == state.gameplay_state.player_a.pos {
@@ -236,7 +281,9 @@ update_level :: proc(state: ^GameState) {
 
 	if red_at_exit && blue_at_exit {
 		unload_level(state)
-		next_level_id := LevelId(i32(state.gameplay_state.current_level) + 1)
-		load_level(state, next_level_id)
+		next_id := i32(state.gameplay_state.current_level) + 1
+		if next_id < len(LevelId) {
+			load_level(state, LevelId(next_id))
+		}
 	}
 }

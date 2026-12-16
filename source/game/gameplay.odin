@@ -33,6 +33,10 @@ TileId :: enum {
 	WALL,
 }
 
+OtherShit :: enum {
+	INSTRUCTION_NOTE_1,
+}
+
 GameplayState :: struct {
 	player_a:       Player,
 	player_b:       Player,
@@ -45,6 +49,7 @@ GameplayState :: struct {
 	triggers:       map[Coord]Trigger,
 	board_height:   i32,
 	camera_y:       i32,
+	other_shit:     map[Coord]OtherShit,
 }
 
 Coord :: struct {
@@ -102,11 +107,7 @@ update_camera_y :: proc(state: ^GameState) {
 		gs.camera_y = py + VERTICAL_MARGIN - (VISIBLE_HEIGHT - 1)
 	}
 
-	gs.camera_y = clamp(
-		gs.camera_y,
-		0,
-		gs.board_height - VISIBLE_HEIGHT,
-	)
+	gs.camera_y = clamp(gs.camera_y, 0, gs.board_height - VISIBLE_HEIGHT)
 }
 
 draw_tiles :: proc(state: ^GameState) {
@@ -128,7 +129,9 @@ draw_tiles :: proc(state: ^GameState) {
 		rl.DrawTextureEx(get_tile_texture(tile_id), {x, y}, 0, 1, rl.WHITE)
 
 		if trigger, ok := &state.gameplay_state.triggers[coord]; ok {
-			rl.DrawTextureEx(get_trigger_texture(trigger), {x, y}, 0, 1, rl.WHITE)
+			if exists, texture := get_trigger_texture(trigger); exists {
+				rl.DrawTextureEx(texture, {x, y}, 0, 1, rl.WHITE)
+			}
 		}
 
 		if lock, ok := state.gameplay_state.locks[coord]; ok && !lock.is_unlocked {
@@ -137,6 +140,15 @@ draw_tiles :: proc(state: ^GameState) {
 
 		if box, ok := &state.gameplay_state.boxes[coord]; ok {
 			rl.DrawTextureEx(get_box_texture(box), {x, y}, 0, 1, rl.WHITE)
+		}
+	}
+
+	for coord, other_shit in state.gameplay_state.other_shit {
+		x := f32(coord.x * TILE_SIZE) + offset_x
+		y := f32(coord.y * TILE_SIZE) + offset_y
+
+		if state.gameplay_state.primary_player == .PLAYER_A {
+			rl.DrawTextureEx(get_other_shit_texture(other_shit), {x, y}, 0, 1, rl.WHITE)
 		}
 	}
 }
