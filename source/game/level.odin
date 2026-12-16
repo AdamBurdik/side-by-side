@@ -21,6 +21,9 @@ LevelDefinition :: struct {
 // % = Green box
 // & = Yellow box
 
+// A = first player spawn
+// B = second player spawn
+
 
 LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 	.FIRSTTT = {
