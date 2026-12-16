@@ -5,6 +5,7 @@ Action :: enum {
 	MOVE_DOWN,
 	MOVE_LEFT,
 	MOVE_RIGHT,
+	RESET_LEVEL,
 }
 
 is_out_of_bounds :: proc(state: ^GameState, coord: Coord) -> bool {
@@ -49,7 +50,8 @@ move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 		box_target := Coord{target_coord.x + offset_x, target_coord.y + offset_y}
 
 		if is_out_of_bounds_for_player(state, box_target, player.type) ||
-		   has_box(state, box_target) || is_tile_blocked(state, box_target) {
+		   has_box(state, box_target) ||
+		   is_tile_blocked(state, box_target) {
 			return
 		}
 
@@ -74,6 +76,8 @@ apply_action :: proc(state: ^GameState, action: Action, player_type: PlayerType)
 		move(state, player, -1, 0)
 	case .MOVE_RIGHT:
 		move(state, player, 1, 0)
+	case .RESET_LEVEL:
+		reset_level(state)
 	}
 }
 

@@ -38,7 +38,7 @@ GameplayState :: struct {
 	mode:           ModeType,
 	primary_player: PlayerType,
 	boxes:          map[Coord]Box,
-	current_level:  i32,
+	current_level:  LevelId,
 	locks:          map[Coord]Lock,
 	triggers:       map[Coord]Trigger,
 }
@@ -93,8 +93,9 @@ draw_tiles :: proc(state: ^GameState) {
 
 		lock, lock_exists := state.gameplay_state.locks[coord]
 		if lock_exists {
-			if lock.is_unlocked do continue
-			rl.DrawTextureEx(get_lock_texture(lock.color), {x, y}, 0, 1, rl.WHITE)
+			if !lock.is_unlocked {
+				rl.DrawTextureEx(get_lock_texture(lock.color), {x, y}, 0, 1, rl.WHITE)
+			}
 		}
 
 		box, exists := &state.gameplay_state.boxes[coord]
@@ -149,6 +150,9 @@ update_gameplay_state :: proc(state: ^GameState) {
 	}
 	if rl.IsKeyPressed(rl.KeyboardKey.D) {
 		execute_action(state, .MOVE_RIGHT, state.gameplay_state.primary_player)
+	}
+	if rl.IsKeyPressed(.R) {
+		execute_action(state, .RESET_LEVEL, state.gameplay_state.primary_player)
 	}
 
 	if state.gameplay_state.mode == .LOCAL {

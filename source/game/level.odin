@@ -39,6 +39,8 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 }
 
 load_level :: proc(state: ^GameState, level_id: LevelId) {
+	state.gameplay_state.current_level = level_id
+
 	level := &LEVEL_DEFINITIONS[level_id]
 
 	for row, y in level.layout {
@@ -97,6 +99,11 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 
 		}
 	}
+}
+
+reset_level :: proc(state: ^GameState) {
+	unload_level(state)
+	load_level(state, state.gameplay_state.current_level)
 }
 
 update_level :: proc(state: ^GameState) {
