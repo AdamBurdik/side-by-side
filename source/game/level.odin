@@ -4,6 +4,7 @@ import "core:log"
 
 LevelId :: enum {
 	FIRSTTT,
+	SECOND,
 }
 
 LevelDefinition :: struct {
@@ -26,12 +27,26 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 		layout = {
 			"###########################",
 			"#        #   #   #        #",
-			"#        #   #   #        #",
+			"#        # a # b #        #",
 			"#        #   #   #        #",
 			"#        ##Y###G##        #",
 			"#            #            #",
 			"#     A      #       B    #",
 			"#       %  g # y  &       #",
+			"#            #            #",
+			"###########################",
+		},
+	},
+	.SECOND = {
+		layout = {
+			"###########################",
+			"#        #   #   #        #",
+			"#        # a # b #        #",
+			"#        #   #   #        #",
+			"#        ##Y###G##        #",
+			"#            #            #",
+			"#     A      #       B    #",
+			"#            #            #",
 			"#            #            #",
 			"###########################",
 		},
@@ -78,6 +93,18 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 					box_color = .GREEN,
 				}
 				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'a':
+				state.gameplay_state.triggers[coord] = {
+					type      = .PLAYER_EXIT,
+					box_color = .RED,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'b':
+				state.gameplay_state.triggers[coord] = {
+					type      = .PLAYER_EXIT,
+					box_color = .BLUE,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
 
 			// Boxes
 			case '%':
@@ -96,9 +123,15 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 				state.gameplay_state.player_b.pos = coord
 				state.gameplay_state.tiles[coord] = .EMPTY
 			}
-
 		}
 	}
+}
+
+unload_level :: proc(state: ^GameState) {
+	clear(&state.gameplay_state.tiles)
+	clear(&state.gameplay_state.boxes)
+	clear(&state.gameplay_state.locks)
+	clear(&state.gameplay_state.triggers)
 }
 
 reset_level :: proc(state: ^GameState) {
@@ -107,13 +140,30 @@ reset_level :: proc(state: ^GameState) {
 }
 
 update_level :: proc(state: ^GameState) {
-	for coord, trigger in state.gameplay_state.triggers {
-		exists, lock := get_lock_by_color(state, trigger.box_color)
-		if !exists do continue
-		
-		box, box_exists := state.gameplay_state.boxes[coord]
+	red_at_exit := false
+	blue_at_exit := false
 
-		lock.is_unlocked = trigger.box_color == lock.color if box_exists else false
-		
+	for coord, trigger in state.gameplay_state.triggers {
+		if trigger.type == .BOX {
+			exists, lock := get_lock_by_color(state, trigger.box_color)
+			if !exists do continue
+
+			box, box_exists := state.gameplay_state.boxes[coord]
+
+			lock.is_unlocked = trigger.box_color == lock.color if box_exists else false
+		} else if trigger.type == .PLAYER_EXIT {
+			if trigger.box_color == .RED && coord == state.gameplay_state.player_a.pos {
+				red_at_exit = true	
+			}
+			if trigger.box_color == .BLUE && coord == state.gameplay_state.player_b.pos {
+				blue_at_exit = true	
+			}
+		}
+	}
+
+	if red_at_exit && blue_at_exit {
+		unload_level(state)
+		next_level_id := LevelId(i32(state.gameplay_state.current_level) + 1)
+		load_level(state, next_level_id)
 	}
 }

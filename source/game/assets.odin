@@ -28,6 +28,8 @@ yellow_lock_texture: rl.Texture
 // Triggers
 green_trigger_texture: rl.Texture
 yellow_trigger_texture: rl.Texture
+red_trigger_texture: rl.Texture
+blue_trigger_texture: rl.Texture
 
 level1_texture: rl.Texture
 
@@ -57,6 +59,8 @@ load_assets :: proc() {
 
 	green_trigger_texture = load_texture("root/green_trigger.png")
 	yellow_trigger_texture = load_texture("root/yellow_trigger.png")
+	red_trigger_texture = load_texture("root/red_trigger.png")
+	blue_trigger_texture = load_texture("root/blue_trigger.png")
 
 	level1_texture = load_texture("root/level1.png")
 }
@@ -91,6 +95,8 @@ get_box_texture :: proc(box: ^Box) -> rl.Texture {
 	// TODO: finish
 	case .BROWN:
 		return brown_box_texture
+	case .RED:
+	case .BLUE:
 	}
 	log.panicf("Unhandled BoxColor case")
 }
@@ -103,12 +109,14 @@ get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 		return yellow_lock_texture
 	case .BROWN:
 	// TODO: finish5
+	case .RED:
+	case .BLUE:
 	}
 	log.panicf("Unhandled LockColor case")
 }
 
 get_trigger_texture :: proc(trigger: ^Trigger) -> rl.Texture {
-	if trigger.type == .BOX {
+	if trigger.type == .BOX || trigger.type == .PLAYER_EXIT {
 		switch trigger.box_color {
 		case .BROWN:
 		// TODO: finish
@@ -116,6 +124,10 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> rl.Texture {
 			return yellow_trigger_texture
 		case .GREEN:
 			return green_trigger_texture
+		case .RED:
+			return red_trigger_texture
+		case .BLUE:
+			return blue_trigger_texture
 		}
 	}
 

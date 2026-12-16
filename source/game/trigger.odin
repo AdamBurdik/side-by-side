@@ -2,6 +2,7 @@ package game
 
 TriggerType :: enum {
     BOX,
+    PLAYER_EXIT,
 }
 
 Trigger :: struct {

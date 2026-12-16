@@ -48,11 +48,6 @@ Coord :: struct {
 	y: i32,
 }
 
-unload_level :: proc(state: ^GameState) {
-	clear(&state.gameplay_state.tiles)
-	clear(&state.gameplay_state.boxes)
-	clear(&state.gameplay_state.locks)
-}
 
 get_view_bounds :: proc(primary: PlayerType) -> (min_x: i32, max_x: i32) {
 	if primary == .PLAYER_A {

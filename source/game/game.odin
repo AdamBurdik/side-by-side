@@ -31,7 +31,7 @@ GameState :: struct {
 }
 
 init :: proc() {
-	init_assets()
+	init_assets() 
 
 	run = true
 	when ODIN_OS == .JS {

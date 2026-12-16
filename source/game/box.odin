@@ -4,6 +4,8 @@ BoxColor :: enum {
     BROWN,
     YELLOW,
     GREEN,
+    BLUE,
+    RED,
 }
 
 Box :: struct {
