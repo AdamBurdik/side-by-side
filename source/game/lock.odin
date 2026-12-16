@@ -5,11 +5,13 @@ Lock :: struct {
 	is_unlocked: bool,
 }
 
-get_lock_by_color :: proc(state: ^GameState, color: BoxColor) -> (exists: bool, lock: ^Lock) {
+get_locks_by_color :: proc(state: ^GameState, color: BoxColor) -> [dynamic]^Lock {
+	all := make([dynamic]^Lock, context.temp_allocator)
+
 	for coord, &value in state.gameplay_state.locks {
 		if value.color == color {
-			return true, &value
+			append(&all, &value)
 		}
 	}
-	return false, nil
+	return all
 }

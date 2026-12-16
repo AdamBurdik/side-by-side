@@ -20,10 +20,16 @@ blue_player_texture: rl.Texture
 
 // Boxes
 brown_box_texture: rl.Texture
+green_box_texture: rl.Texture
+yellow_box_texture: rl.Texture
+blue_box_texture: rl.Texture
+red_box_texture: rl.Texture
 
 // Locks
 green_lock_texture: rl.Texture
 yellow_lock_texture: rl.Texture
+red_lock_texture: rl.Texture
+blue_lock_texture: rl.Texture
 
 // Triggers
 green_trigger_texture: rl.Texture
@@ -52,10 +58,17 @@ load_assets :: proc() {
 	blocked_tile_texture = load_texture("root/blocked_tile.png")
 	red_player_texture = load_texture("root/player_red.png")
 	blue_player_texture = load_texture("root/player_blue.png")
+
 	brown_box_texture = load_texture("root/brown_box.png")
+	green_box_texture = load_texture("root/green_box.png")
+	yellow_box_texture = load_texture("root/yellow_box.png")
+	blue_box_texture = load_texture("root/blue_box.png")
+	red_box_texture = load_texture("root/red_box.png")
 
 	green_lock_texture = load_texture("root/green_lock.png")
 	yellow_lock_texture = load_texture("root/yellow_lock.png")
+	blue_lock_texture = load_texture("root/blue_lock.png")
+	red_lock_texture = load_texture("root/red_lock.png")
 
 	green_trigger_texture = load_texture("root/green_trigger.png")
 	yellow_trigger_texture = load_texture("root/yellow_trigger.png")
@@ -90,13 +103,15 @@ get_tile_texture :: proc(tile_id: TileId) -> rl.Texture {
 get_box_texture :: proc(box: ^Box) -> rl.Texture {
 	switch box.color {
 	case .YELLOW:
-	// TODO: finish
+		return yellow_box_texture
 	case .GREEN:
-	// TODO: finish
+		return green_box_texture
 	case .BROWN:
 		return brown_box_texture
 	case .RED:
+		return red_box_texture
 	case .BLUE:
+		return blue_box_texture
 	}
 	log.panicf("Unhandled BoxColor case")
 }
@@ -108,9 +123,11 @@ get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 	case .YELLOW:
 		return yellow_lock_texture
 	case .BROWN:
-	// TODO: finish5
+		// Does not exist
 	case .RED:
+		return red_lock_texture
 	case .BLUE:
+		return blue_lock_texture
 	}
 	log.panicf("Unhandled LockColor case")
 }
@@ -119,7 +136,7 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> rl.Texture {
 	if trigger.type == .BOX || trigger.type == .PLAYER_EXIT {
 		switch trigger.box_color {
 		case .BROWN:
-		// TODO: finish
+			// Does not exist
 		case .YELLOW:
 			return yellow_trigger_texture
 		case .GREEN:

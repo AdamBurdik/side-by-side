@@ -9,7 +9,7 @@ Action :: enum {
 }
 
 is_out_of_bounds :: proc(state: ^GameState, coord: Coord) -> bool {
-	return coord.x < 0 || coord.y < 0 || coord.x >= BOARD_WIDTH || coord.y >= BOARD_HEIGHT
+	return coord.x < 0 || coord.y < 0 || coord.x >= BOARD_WIDTH || coord.y >= state.gameplay_state.board_height
 }
 
 is_out_of_bounds_for_player :: proc(
