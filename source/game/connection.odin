@@ -6,13 +6,16 @@ import "core:strconv"
 import rl "vendor:raylib"
 
 ConnectionState :: struct {
-	room_id_buffer: [10]u8,
-	room_id_edit:   bool,
-	local_error:    string,
+	room_id_buffer:   [10]u8,
+	room_id_len:      int,
+	room_id_edit:     bool,
+	local_errorrrrrr: string,
+	cursor_timer:     f32,
 }
 
 reset_connection_state :: proc(connection_state: ^ConnectionState) {
 	connection_state^ = {
+		room_id_edit = true,
 	}
 }
 
@@ -29,6 +32,35 @@ update_connection_state :: proc(state: ^GameState) {
 	if client.is_active && client.room_id != -1 && client.is_partner_here {
 		switch_scene(state, .GAMEPLAY)
 		state.gameplay_state.mode = .ONLINE
+		return
+	}
+
+	if connection_state.room_id_edit {
+		connection_state.cursor_timer += rl.GetFrameTime()
+
+		for {
+			key := rl.GetCharPressed()
+			if key == 0 do break
+			if key >= '0' &&
+			   key <= '9' &&
+			   connection_state.room_id_len < len(connection_state.room_id_buffer) - 1 {
+				connection_state.room_id_buffer[connection_state.room_id_len] = u8(key)
+				connection_state.room_id_len += 1
+				connection_state.room_id_buffer[connection_state.room_id_len] = 0
+				connection_state.local_errorrrrrr = ""
+			}
+		}
+
+		if (rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressedRepeat(.BACKSPACE)) &&
+		   connection_state.room_id_len > 0 {
+			connection_state.room_id_len -= 1
+			connection_state.room_id_buffer[connection_state.room_id_len] = 0
+			connection_state.local_errorrrrrr = ""
+		}
+
+		if rl.IsKeyPressed(.ENTER) {
+			try_join_room(connection_state, client)
+		}
 	}
 }
 
@@ -36,93 +68,159 @@ draw_connection_state :: proc(state: ^GameState) {
 	connection_state := &state.connection_state
 	client := &state.client
 
-	scale, offset := view_transform()
-	rl.SetMouseOffset(i32(-offset.x), i32(-offset.y))
-	rl.SetMouseScale(1 / scale, 1 / scale)
-	defer {
-		rl.SetMouseOffset(0, 0)
-		rl.SetMouseScale(1, 1)
-	}
+	mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
 
-	rl.GuiSetFont(tiny5_font)
-	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 18)
-	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SPACING), 0)
+	panel_width: f32 = 340
+	panel_height: f32 = 120
+	panel_x := math.round((VIRTUAL_WIDTH - panel_width) / 2)
+	panel_y := math.round((VIRTUAL_HEIGHT - panel_height) / 2)
+	panel_rect := rl.Rectangle{panel_x, panel_y, panel_width, panel_height}
 
-	column_width: f32 = 160
-	column_gap: f32 = 28
-	total_width := column_width * 2 + column_gap
-	host_column_x := math.round((VIRTUAL_WIDTH - total_width) / 2)
-	join_column_x := host_column_x + column_width + column_gap
-	divider_x := i32(host_column_x + column_width + column_gap / 2)
+	rl.DrawRectangleRec(panel_rect, COLOR_TILE_LIGHT)
+	rl.DrawRectangleLinesEx(panel_rect, 2, COLOR_TILE_EDGE)
 
-	label_y: f32 = 100
-	control_y: f32 = 114
-	control_height: f32 = 28
+	control_y := panel_y + 44
+	control_height: f32 = 30
 
-	draw_centered_in_span("HOST", host_column_x, column_width, label_y, 9, rl.LIGHTGRAY)
-	if rl.GuiButton({host_column_x, control_y, column_width, control_height}, "Host Room") {
-		connection_state.local_error = ""
+	// Host button
+	host_rect := rl.Rectangle{panel_x + 20, control_y, 100, control_height}
+	if draw_colored_button(host_rect, "Host", COLOR_RED, COLOR_RED_LIGHT, COLOR_RED_DARK, mouse) {
+		connection_state.local_errorrrrrr = ""
 		if client.is_active || start_network_client(client) {
 			host_room(client)
 			switch_scene(state, .LOBBY)
 		}
 	}
 
-	rl.DrawLine(divider_x, i32(label_y), divider_x, i32(control_y + control_height), rl.GRAY)
-
-	draw_centered_in_span("JOIN", join_column_x, column_width, label_y, 9, rl.LIGHTGRAY)
-
-	textbox_width: f32 = 102
-	join_button_width: f32 = 52
-	input_gap := column_width - textbox_width - join_button_width
-
-	if rl.GuiTextBox(
-		{join_column_x, control_y, textbox_width, control_height},
-		cstring(&connection_state.room_id_buffer[0]),
-		len(connection_state.room_id_buffer),
-		connection_state.room_id_edit,
-	) {
-		connection_state.room_id_edit = !connection_state.room_id_edit
+	// Join input
+	textbox_rect := rl.Rectangle{panel_x + 144, control_y, 112, control_height}
+	if rl.IsMouseButtonPressed(.LEFT) {
+		connection_state.room_id_edit = rl.CheckCollisionPointRec(mouse, textbox_rect)
 	}
-	filter_digits_only(connection_state.room_id_buffer[:])
 
-	join_clicked := rl.GuiButton(
-		{join_column_x + textbox_width + input_gap, control_y, join_button_width, control_height},
-		"Join",
-	)
-	submit_pressed := connection_state.room_id_edit && rl.IsKeyPressed(.ENTER)
+	rl.DrawRectangleRec(textbox_rect, COLOR_TILE_LIGHT)
+	input_border := COLOR_BLUE if connection_state.room_id_edit else COLOR_TILE_EDGE
+	rl.DrawRectangleLinesEx(textbox_rect, 2, input_border)
 
-	if join_clicked || submit_pressed {
-		connection_state.local_error = ""
-		raw_id := string(cstring(&connection_state.room_id_buffer[0]))
-		if room_id, ok := strconv.parse_int(raw_id); ok && room_id >= 0 {
-			if client.is_active || start_network_client(client) {
-				connect_room(client, i32(room_id))
+	input_text: cstring =
+		"Room ID" if connection_state.room_id_len == 0 else cstring(&connection_state.room_id_buffer[0])
+	input_color := COLOR_TEXT_DIM if connection_state.room_id_len == 0 else COLOR_BACKGROUND
+	text_pos := rl.Vector2{textbox_rect.x + 8, textbox_rect.y + 6}
+	rl.DrawTextEx(tiny5_font, input_text, text_pos, 18, 0, input_color)
+
+	if connection_state.room_id_edit {
+		connection_state.cursor_timer += rl.GetFrameTime()
+
+		digit_keys := [10]rl.KeyboardKey {
+			.ZERO,
+			.ONE,
+			.TWO,
+			.THREE,
+			.FOUR,
+			.FIVE,
+			.SIX,
+			.SEVEN,
+			.EIGHT,
+			.NINE,
+		}
+		numpad_keys := [10]rl.KeyboardKey {
+			.KP_0,
+			.KP_1,
+			.KP_2,
+			.KP_3,
+			.KP_4,
+			.KP_5,
+			.KP_6,
+			.KP_7,
+			.KP_8,
+			.KP_9,
+		}
+
+		for digit in 0 ..< 10 {
+			if (rl.IsKeyPressed(digit_keys[digit]) || rl.IsKeyPressed(numpad_keys[digit])) &&
+			   connection_state.room_id_len < len(connection_state.room_id_buffer) - 1 {
+				connection_state.room_id_buffer[connection_state.room_id_len] = u8('0' + digit)
+				connection_state.room_id_len += 1
+				connection_state.room_id_buffer[connection_state.room_id_len] = 0
+				connection_state.local_errorrrrrr = ""
 			}
-		} else {
-			connection_state.local_error = "Invalid room ID"
+		}
+
+		if (rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressedRepeat(.BACKSPACE)) &&
+		   connection_state.room_id_len > 0 {
+			connection_state.room_id_len -= 1
+			connection_state.room_id_buffer[connection_state.room_id_len] = 0
+			connection_state.local_errorrrrrr = ""
+		}
+
+		if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.KP_ENTER) {
+			try_join_room(connection_state, client)
 		}
 	}
 
-	error_message :=
-		connection_state.local_error if connection_state.local_error != "" else client.last_error
-	if error_message != "" {
-		draw_centered_in_span(fmt.ctprintf("%s", error_message), 0, VIRTUAL_WIDTH, 160, 9, rl.RED)
+	join_rect := rl.Rectangle{panel_x + 262, control_y, 58, control_height}
+	if draw_colored_button(join_rect, "Join", COLOR_BLUE, COLOR_BLUE_LIGHT, COLOR_BLUE, mouse) {
+		try_join_room(connection_state, client)
 	}
 
-	back_text_size := rl.MeasureTextEx(tiny5_font, "Back", 18, 0)
-	back_button_width := back_text_size.x + 16
-	back_button_height: f32 = 24
-	if rl.GuiButton(
-		{16, VIRTUAL_HEIGHT - back_button_height - 16, back_button_width, back_button_height},
-		"Back",
-	) {
+	draw_centered_in_span("ONLINE", panel_x, panel_width, panel_y + 16, 18, COLOR_BACKGROUND)
+
+	error_message :=
+		connection_state.local_errorrrrrr if connection_state.local_errorrrrrr != "" else client.last_error
+	if error_message != "" {
+		draw_centered_in_span(
+			fmt.ctprintf("%s", error_message),
+			panel_x,
+			panel_width,
+			panel_y + 92,
+			9,
+			COLOR_RED,
+		)
+	}
+
+	// Back button
+	back_rect := rl.Rectangle{16, VIRTUAL_HEIGHT - 42, 72, 26}
+	if draw_colored_button(back_rect, "Back", COLOR_PANEL, COLOR_BORDER, COLOR_PANEL_DARK, mouse) {
 		stop_network_client(client)
 		switch_scene(state, .MAIN_MENU)
 	}
 }
 
-@(private = "file")
+draw_colored_button :: proc(
+	rect: rl.Rectangle,
+	label: cstring,
+	base, hover, pressed: rl.Color,
+	mouse: rl.Vector2,
+) -> bool {
+	is_hovered := rl.CheckCollisionPointRec(mouse, rect)
+	is_down := is_hovered && rl.IsMouseButtonDown(.LEFT)
+	clicked := is_hovered && rl.IsMouseButtonPressed(.LEFT)
+
+	bg := pressed if is_down else (hover if is_hovered else base)
+	rl.DrawRectangleRec(rect, bg)
+
+	text_size := rl.MeasureTextEx(tiny5_font, label, 18, 0)
+	text_pos := rl.Vector2 {
+		math.round(rect.x + (rect.width - text_size.x) / 2),
+		math.round(rect.y + (rect.height - text_size.y) / 2),
+	}
+	rl.DrawTextEx(tiny5_font, label, text_pos, 18, 0, COLOR_TEXT)
+
+	return clicked
+}
+
+try_join_room :: proc(connection_state: ^ConnectionState, client: ^Client) {
+	connection_state.local_errorrrrrr = ""
+	raw_id := string(cstring(&connection_state.room_id_buffer[0]))
+	if room_id, ok := strconv.parse_int(raw_id); ok && room_id >= 0 {
+		if client.is_active || start_network_client(client) {
+			connect_room(client, i32(room_id))
+		}
+	} else {
+		connection_state.local_errorrrrrr = "Invalid room ID"
+	}
+}
+
 draw_centered_in_span :: proc(
 	text: cstring,
 	span_x, span_width, y, font_size: f32,
@@ -131,19 +229,4 @@ draw_centered_in_span :: proc(
 	text_width := rl.MeasureTextEx(tiny5_font, text, font_size, 0).x
 	text_x := math.round(span_x + (span_width - text_width) / 2)
 	rl.DrawTextEx(tiny5_font, text, {text_x, y}, font_size, 0, color)
-}
-
-@(private = "file")
-filter_digits_only :: proc(buffer: []u8) {
-	write_index := 0
-	for char in buffer[:len(buffer) - 1] {
-		if char == 0 do break
-		if char >= '0' && char <= '9' {
-			buffer[write_index] = char
-			write_index += 1
-		}
-	}
-	for &char in buffer[write_index:] {
-		char = 0
-	}
 }

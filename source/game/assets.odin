@@ -6,7 +6,83 @@ import "core:log"
 import "core:strings"
 import rl "vendor:raylib"
 
-COLOR_BACKGROUND :: rl.Color{0, 0, 0, 255}
+COLOR_BACKGROUND :: rl.Color{34, 34, 38, 255}
+COLOR_PANEL :: rl.Color{54, 54, 58, 255}
+COLOR_PANEL_DARK :: rl.Color{44, 44, 48, 255}
+COLOR_BORDER :: rl.Color{86, 86, 94, 255}
+COLOR_TILE_LIGHT :: rl.Color{250, 250, 252, 255}
+COLOR_TILE_EDGE :: rl.Color{198, 210, 228, 255}
+COLOR_TEXT :: rl.Color{245, 245, 248, 255}
+COLOR_TEXT_DIM :: rl.Color{170, 174, 184, 255}
+COLOR_RED :: rl.Color{198, 52, 48, 255}
+COLOR_RED_DARK :: rl.Color{148, 36, 32, 255}
+COLOR_RED_LIGHT :: rl.Color{224, 78, 72, 255}
+COLOR_BLUE :: rl.Color{66, 96, 218, 255}
+COLOR_BLUE_LIGHT :: rl.Color{96, 126, 240, 255}
+COLOR_GREEN :: rl.Color{132, 218, 62, 255}
+COLOR_YELLOW :: rl.Color{230, 214, 72, 255}
+
+color_to_hex :: proc(color: rl.Color) -> i32 {
+	return i32((u32(color.r) << 24) | (u32(color.g) << 16) | (u32(color.b) << 8) | u32(color.a))
+}
+
+apply_raygui_theme :: proc() {
+	rl.GuiSetFont(tiny5_font)
+	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 18)
+	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SPACING), 0)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiDefaultProperty.BACKGROUND_COLOR),
+		color_to_hex(COLOR_BACKGROUND),
+	)
+	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.LINE_COLOR), color_to_hex(COLOR_BORDER))
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BASE_COLOR_NORMAL),
+		color_to_hex(COLOR_PANEL),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BASE_COLOR_FOCUSED),
+		color_to_hex(COLOR_BORDER),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BASE_COLOR_PRESSED),
+		color_to_hex(COLOR_RED),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BORDER_COLOR_NORMAL),
+		color_to_hex(COLOR_BORDER),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BORDER_COLOR_FOCUSED),
+		color_to_hex(COLOR_TILE_EDGE),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.BORDER_COLOR_PRESSED),
+		color_to_hex(COLOR_RED_LIGHT),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.TEXT_COLOR_NORMAL),
+		color_to_hex(COLOR_TEXT),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.TEXT_COLOR_FOCUSED),
+		color_to_hex(COLOR_TEXT),
+	)
+	rl.GuiSetStyle(
+		.DEFAULT,
+		i32(rl.GuiControlProperty.TEXT_COLOR_PRESSED),
+		color_to_hex(COLOR_TEXT),
+	)
+	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiControlProperty.BORDER_WIDTH), 2)
+}
 
 ASSET_MAP: map[string][]byte
 ASSETS_ROOT: []runtime.Load_Directory_File = #load_directory("../../assets")
@@ -110,6 +186,8 @@ load_assets :: proc() {
 	instruction_note_2_texture = load_texture("root/instruction_note_2.png")
 
 	level1_texture = load_texture("root/level1.png")
+
+	apply_raygui_theme()
 }
 
 get_asset_data :: proc(name: string) -> []u8 {
