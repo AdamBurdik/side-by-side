@@ -7,6 +7,7 @@ LevelId :: enum {
 	SECOND,
 	THIRD,
 	FOURTH,
+	FIFTH,
 }
 
 LevelDefinition :: struct {
@@ -49,6 +50,7 @@ LevelDefinition :: struct {
 
 // ] = Instruction note 1
 // [ = Instruction note 2
+// ř = Instruction note 2
 
 // 1 = first player spawn
 // 2 = second player spawn
@@ -230,6 +232,23 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 			"#    ;       #            #",
 			"#   ='-    1 # 2          #",
 			"#            #            #",
+			"###########################",
+		},
+	},
+	.FIFTH = {
+		layout = {
+			"###########################",
+			"#                         #",
+			"#                (        #",
+			"#      %              )   #",
+			"#                         #",
+			"#              +          #",
+			"#                         #",
+			"# a                     b #",
+			"#        ř                #",
+			"#                         #",
+			"#       1         2       #",
+			"#                         #",
 			"###########################",
 		},
 	},
@@ -433,6 +452,9 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 			case '[':
 				state.gameplay_state.other_shit[coord] = .INSTRUCTION_NOTE_2
 				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'ř':
+				state.gameplay_state.other_shit[coord] = .CONGRATULATION_NOTE
+				state.gameplay_state.tiles[coord] = .EMPTY
 			}
 		}
 	}
@@ -486,6 +508,9 @@ update_level :: proc(state: ^GameState) {
 		next_id := i32(state.gameplay_state.current_level) + 1
 		if next_id < len(LevelId) {
 			load_level(state, LevelId(next_id))
+		} else {
+			unload_level(state)
+			switch_scene(state, .MAIN_MENU)
 		}
 	}
 }

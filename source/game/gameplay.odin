@@ -36,6 +36,7 @@ TileId :: enum {
 OtherShit :: enum {
 	INSTRUCTION_NOTE_1,
 	INSTRUCTION_NOTE_2,
+	CONGRATULATION_NOTE,
 }
 
 GameplayState :: struct {
@@ -146,10 +147,6 @@ draw_tiles :: proc(state: ^GameState) {
 	}
 
 	for coord, other_shit in state.gameplay_state.other_shit {
-		if coord.x < min_x || coord.x >= max_x || coord.y < min_y || coord.y >= max_y {
-			continue
-		}
-
 		x := f32(coord.x * TILE_SIZE) + offset_x
 		y := f32(coord.y * TILE_SIZE) + offset_y
 
@@ -158,6 +155,9 @@ draw_tiles :: proc(state: ^GameState) {
 		}
 		if state.gameplay_state.primary_player == .PLAYER_B && other_shit == .INSTRUCTION_NOTE_2 {
 			rl.DrawTextureEx(instruction_note_2_texture, {x, y}, 0, 1, rl.WHITE)
+		}
+		if other_shit == .CONGRATULATION_NOTE {
+			rl.DrawTextureEx(instruction_note_3_texture, {x, y}, 0, 1, rl.WHITE)
 		}
 	}
 }

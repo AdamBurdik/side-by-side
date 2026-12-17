@@ -129,6 +129,7 @@ pink_arrow_right_trigger_texture: rl.Texture
 
 instruction_note_1_texture: rl.Texture
 instruction_note_2_texture: rl.Texture
+instruction_note_3_texture: rl.Texture
 
 level1_texture: rl.Texture
 
@@ -184,6 +185,7 @@ load_assets :: proc() {
 
 	instruction_note_1_texture = load_texture("root/instruction_note_1.png")
 	instruction_note_2_texture = load_texture("root/instruction_note_2.png")
+	instruction_note_3_texture = load_texture("root/congratulation_note.png")
 
 	level1_texture = load_texture("root/level1.png")
 

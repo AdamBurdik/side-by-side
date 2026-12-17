@@ -38,13 +38,35 @@ update_connection_state :: proc(state: ^GameState) {
 	if connection_state.room_id_edit {
 		connection_state.cursor_timer += rl.GetFrameTime()
 
-		for {
-			key := rl.GetCharPressed()
-			if key == 0 do break
-			if key >= '0' &&
-			   key <= '9' &&
+		digit_keys := [10]rl.KeyboardKey {
+			.ZERO,
+			.ONE,
+			.TWO,
+			.THREE,
+			.FOUR,
+			.FIVE,
+			.SIX,
+			.SEVEN,
+			.EIGHT,
+			.NINE,
+		}
+		numpad_keys := [10]rl.KeyboardKey {
+			.KP_0,
+			.KP_1,
+			.KP_2,
+			.KP_3,
+			.KP_4,
+			.KP_5,
+			.KP_6,
+			.KP_7,
+			.KP_8,
+			.KP_9,
+		}
+
+		for digit in 0 ..< 10 {
+			if (rl.IsKeyPressed(digit_keys[digit]) || rl.IsKeyPressed(numpad_keys[digit])) &&
 			   connection_state.room_id_len < len(connection_state.room_id_buffer) - 1 {
-				connection_state.room_id_buffer[connection_state.room_id_len] = u8(key)
+				connection_state.room_id_buffer[connection_state.room_id_len] = u8('0' + digit)
 				connection_state.room_id_len += 1
 				connection_state.room_id_buffer[connection_state.room_id_len] = 0
 				connection_state.local_errorrrrrr = ""
@@ -58,7 +80,7 @@ update_connection_state :: proc(state: ^GameState) {
 			connection_state.local_errorrrrrr = ""
 		}
 
-		if rl.IsKeyPressed(.ENTER) {
+		if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.KP_ENTER) {
 			try_join_room(connection_state, client)
 		}
 	}
@@ -107,56 +129,6 @@ draw_connection_state :: proc(state: ^GameState) {
 	input_color := COLOR_TEXT_DIM if connection_state.room_id_len == 0 else COLOR_BACKGROUND
 	text_pos := rl.Vector2{textbox_rect.x + 8, textbox_rect.y + 6}
 	rl.DrawTextEx(tiny5_font, input_text, text_pos, 18, 0, input_color)
-
-	if connection_state.room_id_edit {
-		connection_state.cursor_timer += rl.GetFrameTime()
-
-		digit_keys := [10]rl.KeyboardKey {
-			.ZERO,
-			.ONE,
-			.TWO,
-			.THREE,
-			.FOUR,
-			.FIVE,
-			.SIX,
-			.SEVEN,
-			.EIGHT,
-			.NINE,
-		}
-		numpad_keys := [10]rl.KeyboardKey {
-			.KP_0,
-			.KP_1,
-			.KP_2,
-			.KP_3,
-			.KP_4,
-			.KP_5,
-			.KP_6,
-			.KP_7,
-			.KP_8,
-			.KP_9,
-		}
-
-		for digit in 0 ..< 10 {
-			if (rl.IsKeyPressed(digit_keys[digit]) || rl.IsKeyPressed(numpad_keys[digit])) &&
-			   connection_state.room_id_len < len(connection_state.room_id_buffer) - 1 {
-				connection_state.room_id_buffer[connection_state.room_id_len] = u8('0' + digit)
-				connection_state.room_id_len += 1
-				connection_state.room_id_buffer[connection_state.room_id_len] = 0
-				connection_state.local_errorrrrrr = ""
-			}
-		}
-
-		if (rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressedRepeat(.BACKSPACE)) &&
-		   connection_state.room_id_len > 0 {
-			connection_state.room_id_len -= 1
-			connection_state.room_id_buffer[connection_state.room_id_len] = 0
-			connection_state.local_errorrrrrr = ""
-		}
-
-		if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.KP_ENTER) {
-			try_join_room(connection_state, client)
-		}
-	}
 
 	join_rect := rl.Rectangle{panel_x + 262, control_y, 58, control_height}
 	if draw_colored_button(join_rect, "Join", COLOR_BLUE, COLOR_BLUE_LIGHT, COLOR_BLUE, mouse) {

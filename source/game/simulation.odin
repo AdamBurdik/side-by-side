@@ -47,16 +47,14 @@ is_tile_blocked :: proc(state: ^GameState, coord: Coord) -> bool {
 move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 	target_coord := Coord{player.pos.x + offset_x, player.pos.y + offset_y}
 
-	if is_out_of_bounds_for_player(state, target_coord, player.type) do return
+	// if is_out_of_bounds_for_player(state, target_coord, player.type) do return
 	if is_tile_blocked(state, target_coord) do return
 
 	// Check if there is box on the target tile
 	if box, exists := state.gameplay_state.boxes[target_coord]; exists {
 		box_target := Coord{target_coord.x + offset_x, target_coord.y + offset_y}
 
-		if (is_out_of_bounds_for_player(state, box_target, player.type) ||
-			   has_box(state, box_target) ||
-			   is_tile_blocked(state, box_target)) {
+		if (has_box(state, box_target) || is_tile_blocked(state, box_target)) {
 			return
 		}
 
