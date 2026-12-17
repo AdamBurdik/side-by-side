@@ -31,7 +31,7 @@ GameState :: struct {
 }
 
 init :: proc() {
-	init_assets() 
+	init_assets()
 
 	run = true
 	when ODIN_OS == .JS {
@@ -42,6 +42,7 @@ init :: proc() {
 		rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Side By Side")
 	}
 	rl.SetExitKey(.KEY_NULL)
+	rl.InitAudioDevice()
 
 	load_assets()
 
@@ -52,6 +53,7 @@ init :: proc() {
 
 update :: proc() {
 	game_state.dt = rl.GetFrameTime()
+	update_music(game_state.dt)
 
 	if game_state.client.is_active {
 		network_update(&game_state)
@@ -114,6 +116,7 @@ parent_window_size_changed :: proc(w, h: int) {
 }
 
 shutdown :: proc() {
+	unload_assets()
 	rl.CloseWindow()
 }
 

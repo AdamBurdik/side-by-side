@@ -49,5 +49,6 @@ Check out [LICENCE](./LICENCE)
 
 
 ## Credits
+- Music made by: [Maty Libo](https://www.instagram.com/libo.matyas/)
 - Font used: [tiny5](https://fonts.google.com/specimen/Tiny5)
 - Starting template: [github.com/karl-zylinski/odin-raylib-web](https://github.com/karl-zylinski/odin-raylib-web)

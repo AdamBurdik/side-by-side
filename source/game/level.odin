@@ -255,6 +255,7 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 }
 
 load_level :: proc(state: ^GameState, level_id: LevelId) {
+	start_random_music()
 	level := &LEVEL_DEFINITIONS[level_id]
 	state.gameplay_state.current_level = level_id
 	game_state.gameplay_state.board_height = i32(len(level.layout))

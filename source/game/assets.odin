@@ -131,10 +131,27 @@ instruction_note_1_texture: rl.Texture
 instruction_note_2_texture: rl.Texture
 instruction_note_3_texture: rl.Texture
 
-level1_texture: rl.Texture
+music_tracks: [2]rl.Music
+current_music_index: int = -1
+music_wait_timer: f32 = 0
+MUSIC_GAP_SECONDS :: 5.0
 
 init_assets :: proc() {
 	add_assets("root", ASSETS_ROOT)
+}
+
+load_music :: proc(name: string) -> rl.Music {
+	data := get_asset_data(name)
+	music := rl.LoadMusicStreamFromMemory(".mp3", raw_data(data), i32(len(data)))
+	music.looping = false
+	rl.SetMusicVolume(music, 0.3)
+	return music
+}
+
+unload_assets :: proc() {
+	for i in 0 ..< len(music_tracks) {
+		rl.UnloadMusicStream(music_tracks[i])
+	}
 }
 
 add_assets :: proc(folder: string, files: []runtime.Load_Directory_File) {
@@ -187,7 +204,8 @@ load_assets :: proc() {
 	instruction_note_2_texture = load_texture("root/instruction_note_2.png")
 	instruction_note_3_texture = load_texture("root/congratulation_note.png")
 
-	level1_texture = load_texture("root/level1.png")
+	music_tracks[0] = load_music("root/frog_1.mp3")
+	music_tracks[1] = load_music("root/experiment.mp3")
 
 	apply_raygui_theme()
 }
