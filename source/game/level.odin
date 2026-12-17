@@ -29,6 +29,14 @@ LevelDefinition :: struct {
 // t = Blue trigger
 // o = Orange trigger
 // p = Pink trigger
+// ;  = Orange arrow up
+// '  = Orange arrow down
+// =  = Orange arrow left
+// -  = Orange arrow right
+// !  = Pink arrow up
+// @  = Pink arrow down
+// $ = Pink arrow left
+// ^ = Pink arrow right
 
 // % = Green box
 // & = Yellow box
@@ -130,7 +138,7 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 		layout = {
 			"###########################",
 			"#            #            #",
-			"#     A      #      B     #",
+			"#     a      #      b     #",
 			"#            #            #",
 			"######P#############O######",
 			"#            # T          #",
@@ -138,7 +146,7 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 			"#            # T          #",
 			"####### ###############   #",
 			"#            #            #",
-			"## ## ## ## ##            #",
+			"## ## #  ## ##            #",
 			"#            #   ##########",
 			"# #  #  #  # #            #",
 			"#            ###  ##  ##  #",
@@ -158,8 +166,8 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 			"#        G   #            #",
 			"#            #            #",
 			"#            #        t+g #",
-			"#            #            #",
-			"#          1 # 2          #",
+			"#    ;       #       !    #",
+			"#   ='-    1 # 2    $@^   #",
 			"#            #            #",
 			"###########################",
 		},
@@ -268,7 +276,62 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 					box_color = .PINK,
 				}
 				state.gameplay_state.tiles[coord] = .EMPTY
-
+			case ';':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .ORANGE,
+					arrow     = .UP,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '\'':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .ORANGE,
+					arrow     = .DOWN,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '=':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .ORANGE,
+					arrow     = .LEFT,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '-':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .ORANGE,
+					arrow     = .RIGHT,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '!':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .PINK,
+					arrow     = .UP,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '@':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .PINK,
+					arrow     = .DOWN,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '$':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .PINK,
+					arrow     = .LEFT,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case '^':
+				state.gameplay_state.triggers[coord] = {
+					type      = .MOVE_TRIGGER,
+					box_color = .PINK,
+					arrow     = .RIGHT,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
 
 			// Boxes
 			case '%':

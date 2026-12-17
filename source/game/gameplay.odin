@@ -50,6 +50,7 @@ GameplayState :: struct {
 	board_height:   i32,
 	camera_y:       i32,
 	other_shit:     map[Coord]OtherShit,
+	pepa_history:   [3]Action,
 }
 
 Coord :: struct {
@@ -240,4 +241,9 @@ get_primary_player :: proc(state: ^GameState) -> ^Player {
 	} else {
 		return &state.gameplay_state.player_b
 	}
+}
+
+has_player :: proc(state: ^GameState, coord: Coord) -> bool {
+	return state.gameplay_state.player_a.pos == coord ||
+	       state.gameplay_state.player_b.pos == coord
 }

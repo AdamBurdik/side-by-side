@@ -42,6 +42,14 @@ red_trigger_texture: rl.Texture
 blue_trigger_texture: rl.Texture
 orange_trigger_texture: rl.Texture
 pink_trigger_texture: rl.Texture
+orange_arrow_up_trigger_texture: rl.Texture
+orange_arrow_down_trigger_texture: rl.Texture
+orange_arrow_left_trigger_texture: rl.Texture
+orange_arrow_right_trigger_texture: rl.Texture
+pink_arrow_up_trigger_texture: rl.Texture
+pink_arrow_down_trigger_texture: rl.Texture
+pink_arrow_left_trigger_texture: rl.Texture
+pink_arrow_right_trigger_texture: rl.Texture
 
 instruction_note_1_texture: rl.Texture
 
@@ -88,6 +96,14 @@ load_assets :: proc() {
 	blue_trigger_texture = load_texture("root/blue_trigger.png")
 	orange_trigger_texture = load_texture("root/orange_trigger.png")
 	pink_trigger_texture = load_texture("root/pink_trigger.png")
+	orange_arrow_up_trigger_texture = load_texture("root/orange_arrow_up.png")
+	orange_arrow_down_trigger_texture = load_texture("root/orange_arrow_down.png")
+	orange_arrow_left_trigger_texture = load_texture("root/orange_arrow_left.png")
+	orange_arrow_right_trigger_texture = load_texture("root/orange_arrow_right.png")
+	pink_arrow_up_trigger_texture = load_texture("root/pink_arrow_up.png")
+	pink_arrow_down_trigger_texture = load_texture("root/pink_arrow_down.png")
+	pink_arrow_left_trigger_texture = load_texture("root/pink_arrow_left.png")
+	pink_arrow_right_trigger_texture = load_texture("root/pink_arrow_right.png")
 
 	instruction_note_1_texture = load_texture("root/instruction_note_1.png")
 
@@ -143,7 +159,7 @@ get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 	case .YELLOW:
 		return yellow_lock_texture
 	case .BROWN:
-		// Does not exist
+	// Does not exist
 	case .RED:
 		return red_lock_texture
 	case .BLUE:
@@ -160,7 +176,7 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> (exists: bool, texture: rl.Tex
 	if trigger.type == .BOX || trigger.type == .PLAYER_EXIT {
 		switch trigger.box_color {
 		case .BROWN:
-			// Does not exist
+		// Does not exist
 		case .YELLOW:
 			return true, yellow_trigger_texture
 		case .GREEN:
@@ -178,13 +194,41 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> (exists: bool, texture: rl.Tex
 	if trigger.type == .RESET_LEVEL {
 		return false, {}
 	}
+	if trigger.type == .MOVE_TRIGGER {
+		if trigger.box_color == .ORANGE {
+			switch trigger.arrow {
+			case .NONE:
+			case .UP:
+				return true, orange_arrow_up_trigger_texture
+			case .DOWN:
+				return true, orange_arrow_down_trigger_texture
+			case .LEFT:
+				return true, orange_arrow_left_trigger_texture
+			case .RIGHT:
+				return true, orange_arrow_right_trigger_texture
+			}
+		} else if trigger.box_color == .PINK {
+			switch trigger.arrow {
+			case .NONE:
+			case .UP:
+				return true, pink_arrow_up_trigger_texture
+			case .DOWN:
+				return true, pink_arrow_down_trigger_texture
+			case .LEFT:
+				return true, pink_arrow_left_trigger_texture
+			case .RIGHT:
+				return true, pink_arrow_right_trigger_texture
+			}
+		}
+	}
 
 	log.panicf("Unhandled TriggerType case")
 }
 
 get_other_shit_texture :: proc(other_shit: OtherShit) -> rl.Texture {
 	switch other_shit {
-	case .INSTRUCTION_NOTE_1: return instruction_note_1_texture
+	case .INSTRUCTION_NOTE_1:
+		return instruction_note_1_texture
 	}
 
 	log.panicf("Unhandled OtherShit case")

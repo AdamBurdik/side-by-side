@@ -9,7 +9,12 @@ Action :: enum {
 }
 
 is_out_of_bounds :: proc(state: ^GameState, coord: Coord) -> bool {
-	return coord.x < 0 || coord.y < 0 || coord.x >= BOARD_WIDTH || coord.y >= state.gameplay_state.board_height
+	return(
+		coord.x < 0 ||
+		coord.y < 0 ||
+		coord.x >= BOARD_WIDTH ||
+		coord.y >= state.gameplay_state.board_height \
+	)
 }
 
 is_out_of_bounds_for_player :: proc(
@@ -49,9 +54,13 @@ move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 	if box, exists := state.gameplay_state.boxes[target_coord]; exists {
 		box_target := Coord{target_coord.x + offset_x, target_coord.y + offset_y}
 
-		if is_out_of_bounds_for_player(state, box_target, player.type) ||
-		   has_box(state, box_target) ||
-		   is_tile_blocked(state, box_target) {
+		if (is_out_of_bounds_for_player(state, box_target, player.type) ||
+			   has_box(state, box_target) ||
+			   is_tile_blocked(state, box_target)) {
+			return
+		}
+
+		if !is_pushable(state, target_coord) {
 			return
 		}
 
@@ -64,6 +73,46 @@ move :: proc(state: ^GameState, player: ^Player, offset_x: i32, offset_y: i32) {
 		if trigger.type == .RESET_LEVEL {
 			reset_level(state)
 			return
+		}
+		if trigger.type == .MOVE_TRIGGER {
+			if trigger.box_color == .ORANGE || trigger.box_color == .PINK {
+				dx, dy: i32
+				switch trigger.arrow {
+				case .NONE:
+				case .UP:
+					dy = -1
+				case .DOWN:
+					dy = 1
+				case .LEFT:
+					dx = -1
+				case .RIGHT:
+					dx = 1
+				}
+
+				if dx != 0 || dy != 0 {
+					coords_to_move := make([dynamic]Coord, context.temp_allocator)
+					for coord, box in state.gameplay_state.boxes {
+						if box.color == trigger.box_color {
+							append(&coords_to_move, coord)
+						}
+					}
+
+					for coord in coords_to_move {
+						box := state.gameplay_state.boxes[coord]
+						box_target := Coord{coord.x + dx, coord.y + dy}
+
+						if (is_out_of_bounds(state, box_target) ||
+							   has_box(state, box_target) ||
+							   is_tile_blocked(state, box_target) ||
+							   has_player(state, box_target)) {
+							continue
+						}
+
+						delete_key(&state.gameplay_state.boxes, coord)
+						state.gameplay_state.boxes[box_target] = box
+					}
+				}
+			}
 		}
 	}
 
