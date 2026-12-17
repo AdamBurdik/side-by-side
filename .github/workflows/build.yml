@@ -27,8 +27,20 @@ jobs:
       - name: Build desktop
         run: ./build_desktop.sh
 
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-linux
+          path: build/desktop
+
       - name: Build web
         run: ./build_web.sh
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-linux
+          path: build/web
 
   build_macos:
     name: MacOS
@@ -49,8 +61,20 @@ jobs:
       - name: Build desktop
         run: ./build_desktop.sh
 
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.os }}
+          path: build/desktop
+
       - name: Build web
         run: ./build_web.sh
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-${{ matrix.os }}
+          path: build/web
 
   build_windows:
     name: Windows
@@ -70,5 +94,17 @@ jobs:
       - name: Build desktop
         run: .\build_desktop.bat
 
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows
+          path: build/desktop
+
       - name: Build web
         run: .\build_web.bat
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-windows
+          path: build/web
