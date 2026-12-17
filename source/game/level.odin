@@ -5,6 +5,7 @@ import "core:log"
 LevelId :: enum {
 	FIRSTTT,
 	SECOND,
+	THIRD,
 }
 
 LevelDefinition :: struct {
@@ -17,6 +18,8 @@ LevelDefinition :: struct {
 // G = Green lock
 // R = Red lock
 // T = Blue lock
+// O = Orange lock
+// P = Pink lock
 
 // y = Yellow trigger
 // g = Green trigger
@@ -24,12 +27,16 @@ LevelDefinition :: struct {
 // b = blue player exit trigger
 // r = Red trigger
 // t = Blue trigger
+// o = Orange trigger
+// p = Pink trigger
 
 // % = Green box
 // & = Yellow box
 // ( = Red box
 // ) = Blue box
 // + = Brown box
+// l = Orange box
+// k = Pink box
 
 // 1 = first player spawn
 // 2 = second player spawn
@@ -113,9 +120,47 @@ LEVEL_DEFINITIONS := [LevelId]LevelDefinition {
 			"#            ####### #x#x##",
 			"#            #######t#y#r##",
 			"#            ####### # # ##",
-			"#     1      #    #       #",
-			"#            #    #  ggg  #",
-			"#            #    #   2   #",
+			"#     1           #       #",
+			"#                 #  ggg  #",
+			"#                 #   2   #",
+			"###########################",
+		},
+	},
+	.THIRD = {
+		layout = {
+			"###########################",
+			"#            #            #",
+			"#     A      #      B     #",
+			"#            #            #",
+			"######P#############O######",
+			"#            # T          #",
+			"#          p #ToT         #",
+			"#            # T          #",
+			"####### ###############   #",
+			"#            #            #",
+			"## ## ## ## ##            #",
+			"#            #   ##########",
+			"# #  #  #  # #            #",
+			"#            ###  ##  ##  #",
+			"#####   ######            #",
+			"#       #    #   #  #  #  #",
+			"#            #            #",
+			"## ########  ##########   #",
+			"#            #            #",
+			"######  ##   # #  #  #  # #",
+			"#        #   #            #",
+			"#  ## #  ### #   #  #  #  #",
+			"#            #            #",
+			"####   ############TTT#####",
+			"#            #            #",
+			"#        G   #      l     #",
+			"#       GkG  #            #",
+			"#        G   #            #",
+			"#            #            #",
+			"#            #        t+g #",
+			"#            #            #",
+			"#          1 # 2          #",
+			"#            #            #",
 			"###########################",
 		},
 	},
@@ -157,6 +202,17 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 					color = .BLUE,
 				}
 				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'O':
+				state.gameplay_state.locks[coord] = {
+					color = .ORANGE,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'P':
+				state.gameplay_state.locks[coord] = {
+					color = .PINK,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+
 
 			// Triggers
 			case 'y':
@@ -200,6 +256,19 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 					type = .RESET_LEVEL,
 				}
 				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'o':
+				state.gameplay_state.triggers[coord] = {
+					type      = .BOX,
+					box_color = .ORANGE,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'p':
+				state.gameplay_state.triggers[coord] = {
+					type      = .BOX,
+					box_color = .PINK,
+				}
+				state.gameplay_state.tiles[coord] = .EMPTY
+
 
 			// Boxes
 			case '%':
@@ -216,6 +285,12 @@ load_level :: proc(state: ^GameState, level_id: LevelId) {
 				state.gameplay_state.tiles[coord] = .EMPTY
 			case '+':
 				state.gameplay_state.boxes[coord] = {.BROWN}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'l':
+				state.gameplay_state.boxes[coord] = {.ORANGE}
+				state.gameplay_state.tiles[coord] = .EMPTY
+			case 'k':
+				state.gameplay_state.boxes[coord] = {.PINK}
 				state.gameplay_state.tiles[coord] = .EMPTY
 
 

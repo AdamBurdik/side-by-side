@@ -5,7 +5,7 @@ import "core:log"
 import "core:strconv"
 import "core:strings"
 
-DEFAULT_ENDPOINT :: "ws://0.0.0.0:4645" when ODIN_OS == .JS else "0.0.0.0:4644"
+DEFAULT_ENDPOINT :: "ws://92.5.10.239:4645" when ODIN_OS == .JS else "92.5.10.239:4644"
 
 Client :: struct {
 	is_active:       bool,

@@ -24,18 +24,24 @@ green_box_texture: rl.Texture
 yellow_box_texture: rl.Texture
 blue_box_texture: rl.Texture
 red_box_texture: rl.Texture
+orange_box_texture: rl.Texture
+pink_box_texture: rl.Texture
 
 // Locks
 green_lock_texture: rl.Texture
 yellow_lock_texture: rl.Texture
 red_lock_texture: rl.Texture
 blue_lock_texture: rl.Texture
+orange_lock_texture: rl.Texture
+pink_lock_texture: rl.Texture
 
 // Triggers
 green_trigger_texture: rl.Texture
 yellow_trigger_texture: rl.Texture
 red_trigger_texture: rl.Texture
 blue_trigger_texture: rl.Texture
+orange_trigger_texture: rl.Texture
+pink_trigger_texture: rl.Texture
 
 instruction_note_1_texture: rl.Texture
 
@@ -66,16 +72,22 @@ load_assets :: proc() {
 	yellow_box_texture = load_texture("root/yellow_box.png")
 	blue_box_texture = load_texture("root/blue_box.png")
 	red_box_texture = load_texture("root/red_box.png")
+	orange_box_texture = load_texture("root/orange_box.png")
+	pink_box_texture = load_texture("root/pink_box.png")
 
 	green_lock_texture = load_texture("root/green_lock.png")
 	yellow_lock_texture = load_texture("root/yellow_lock.png")
 	blue_lock_texture = load_texture("root/blue_lock.png")
 	red_lock_texture = load_texture("root/red_lock.png")
+	orange_lock_texture = load_texture("root/orange_lock.png")
+	pink_lock_texture = load_texture("root/pink_lock.png")
 
 	green_trigger_texture = load_texture("root/green_trigger.png")
 	yellow_trigger_texture = load_texture("root/yellow_trigger.png")
 	red_trigger_texture = load_texture("root/red_trigger.png")
 	blue_trigger_texture = load_texture("root/blue_trigger.png")
+	orange_trigger_texture = load_texture("root/orange_trigger.png")
+	pink_trigger_texture = load_texture("root/pink_trigger.png")
 
 	instruction_note_1_texture = load_texture("root/instruction_note_1.png")
 
@@ -116,6 +128,10 @@ get_box_texture :: proc(box: ^Box) -> rl.Texture {
 		return red_box_texture
 	case .BLUE:
 		return blue_box_texture
+	case .ORANGE:
+		return orange_box_texture
+	case .PINK:
+		return pink_box_texture
 	}
 	log.panicf("Unhandled BoxColor case")
 }
@@ -132,6 +148,10 @@ get_lock_texture :: proc(lock: BoxColor) -> rl.Texture {
 		return red_lock_texture
 	case .BLUE:
 		return blue_lock_texture
+	case .ORANGE:
+		return orange_lock_texture
+	case .PINK:
+		return pink_lock_texture
 	}
 	log.panicf("Unhandled LockColor case")
 }
@@ -149,6 +169,10 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> (exists: bool, texture: rl.Tex
 			return true, red_trigger_texture
 		case .BLUE:
 			return true, blue_trigger_texture
+		case .ORANGE:
+			return true, orange_trigger_texture
+		case .PINK:
+			return true, pink_trigger_texture
 		}
 	}
 	if trigger.type == .RESET_LEVEL {
