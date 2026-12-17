@@ -1,5 +1,7 @@
 package game
 
+import "core:fmt"
+
 Action :: enum {
 	MOVE_UP,
 	MOVE_DOWN,
@@ -140,5 +142,8 @@ execute_action :: proc(state: ^GameState, action: Action, player_type: PlayerTyp
 
 	if state.client.is_active && state.gameplay_state.mode == .ONLINE {
 		send_action(&game_state.client, action)
+	}
+	if action == .RESET_LEVEL {
+		net_send_line(&state.client, fmt.tprintf("LEVEL_ID %d", i32(state.gameplay_state.current_level)))
 	}
 }

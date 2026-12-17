@@ -116,6 +116,12 @@ handle_packet :: proc(client: ^Client, state: ^GameState, line: string) {
 			_ = px
 			_ = py
 		}
+	case "LEVEL_ID":
+		if len(parts) < 3 do return
+		level_id, ok := strconv.parse_int(parts[1])
+		if ok {
+			state.gameplay_state.current_level = LevelId(level_id)
+		}
 
 	case "ERR":
 		if len(parts) >= 2 {
