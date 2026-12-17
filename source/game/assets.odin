@@ -52,6 +52,7 @@ pink_arrow_left_trigger_texture: rl.Texture
 pink_arrow_right_trigger_texture: rl.Texture
 
 instruction_note_1_texture: rl.Texture
+instruction_note_2_texture: rl.Texture
 
 level1_texture: rl.Texture
 
@@ -106,6 +107,7 @@ load_assets :: proc() {
 	pink_arrow_right_trigger_texture = load_texture("root/pink_arrow_right.png")
 
 	instruction_note_1_texture = load_texture("root/instruction_note_1.png")
+	instruction_note_2_texture = load_texture("root/instruction_note_2.png")
 
 	level1_texture = load_texture("root/level1.png")
 }
@@ -223,13 +225,4 @@ get_trigger_texture :: proc(trigger: ^Trigger) -> (exists: bool, texture: rl.Tex
 	}
 
 	log.panicf("Unhandled TriggerType case")
-}
-
-get_other_shit_texture :: proc(other_shit: OtherShit) -> rl.Texture {
-	switch other_shit {
-	case .INSTRUCTION_NOTE_1:
-		return instruction_note_1_texture
-	}
-
-	log.panicf("Unhandled OtherShit case")
 }
