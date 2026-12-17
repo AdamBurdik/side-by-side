@@ -5,7 +5,10 @@ import "core:log"
 import "core:strconv"
 import "core:strings"
 
-DEFAULT_ENDPOINT :: "wss://dev.kersonik.me/ws" when ODIN_OS == .JS else "92.5.10.239:4644"
+DEFAULT_WS_ENDPOINT :: #config(SIDE_BY_SIDE_WS_ADDRESS, "wss://dev.kersonik.me/ws")
+DEFAULT_TCP_ENDPOINT :: "92.5.10.239:4644"
+
+DEFAULT_ENDPOINT :: DEFAULT_WS_ENDPOINT when ODIN_OS == .JS else DEFAULT_TCP_ENDPOINT
 
 Client :: struct {
 	is_active:       bool,
