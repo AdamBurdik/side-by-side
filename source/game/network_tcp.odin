@@ -6,14 +6,16 @@ import "core:net"
 import "core:strings"
 
 Platform_Net :: struct {
-	sock: net.TCP_Socket,
-	buf:  strings.Builder,
+	sock:        net.TCP_Socket,
+	recv_buf:    strings.Builder,
+	send_buf:    strings.Builder,
+	send_offset: int,
 }
 
 platform_net_connect :: proc(client: ^Client, endpoint: string) -> bool {
 	sock, err := net.dial_tcp_from_hostname_and_port_string(endpoint)
 	if err != nil {
-		client.last_error = "Could not reach server"
+		set_client_error(client, "Could not reach server")
 		fmt.eprintln("Network connect failed:", err)
 		return false
 	}
@@ -24,61 +26,119 @@ platform_net_connect :: proc(client: ^Client, endpoint: string) -> bool {
 	client.is_active = true
 	client.room_id = -1
 	client.is_partner_here = false
-	client.last_error = ""
+	client.disconnect_pending = false
+	clear_client_error(client)
 	client.platform = Platform_Net {
-		sock = sock,
-		buf  = strings.builder_make(),
+		sock     = sock,
+		recv_buf = strings.builder_make(),
+		send_buf = strings.builder_make(),
 	}
 	return true
 }
 
 platform_net_close :: proc(client: ^Client) {
 	net.close(client.platform.sock)
-	strings.builder_destroy(&client.platform.buf)
+	strings.builder_destroy(&client.platform.recv_buf)
+	strings.builder_destroy(&client.platform.send_buf)
+}
+
+flush_tcp_send :: proc(client: ^Client) -> bool {
+	p := &client.platform
+	for {
+		full := strings.to_string(p.send_buf)
+		if p.send_offset >= len(full) {
+			strings.builder_reset(&p.send_buf)
+			p.send_offset = 0
+			return true
+		}
+
+		remaining := transmute([]u8)full[p.send_offset:]
+		n, err := net.send_tcp(p.sock, remaining)
+		if n > 0 {
+			p.send_offset += n
+		}
+		if err != nil {
+			if err == net.TCP_Send_Error.Would_Block {
+				if p.send_offset >= 4096 {
+					rem := strings.clone(full[p.send_offset:], context.temp_allocator)
+					strings.builder_reset(&p.send_buf)
+					strings.write_string(&p.send_buf, rem)
+					p.send_offset = 0
+				}
+				return true
+			}
+			return false
+		}
+		if n == 0 {
+			if p.send_offset >= 4096 {
+				rem := strings.clone(full[p.send_offset:], context.temp_allocator)
+				strings.builder_reset(&p.send_buf)
+				strings.write_string(&p.send_buf, rem)
+				p.send_offset = 0
+			}
+			return true
+		}
+	}
 }
 
 platform_net_send :: proc(client: ^Client, msg: string) {
-	line := fmt.tprintf("%s\n", msg)
-	if _, err := net.send_tcp(client.platform.sock, transmute([]u8)line); err != nil {
-		client.last_error = "Connection lost"
-		stop_network_client(client)
+	if client.disconnect_pending do return
+
+	strings.write_string(&client.platform.send_buf, msg)
+	strings.write_byte(&client.platform.send_buf, '\n')
+
+	if !flush_tcp_send(client) {
+		set_client_error(client, "Connection lost")
+		client.disconnect_pending = true
 	}
 }
 
 platform_net_poll :: proc(state: ^GameState) {
 	client := &state.client
 
+	if client.disconnect_pending {
+		handle_disconnect(
+			state,
+			client.last_error if len(client.last_error) > 0 else "Connection lost",
+		)
+		return
+	}
+
+	if !flush_tcp_send(client) {
+		handle_disconnect(state, "Connection lost")
+		return
+	}
+
 	tmp: [1024]u8
 	for {
 		n, err := net.recv_tcp(client.platform.sock, tmp[:])
 		if n > 0 {
-			strings.write_bytes(&client.platform.buf, tmp[:n])
+			strings.write_bytes(&client.platform.recv_buf, tmp[:n])
 		}
 		if err != nil {
 			if err != net.TCP_Recv_Error.Would_Block {
-				client.last_error = "Disconnected from server"
-				stop_network_client(client)
+				handle_disconnect(state, "Disconnected from server")
 				return
 			}
 			break
 		}
 		if n == 0 {
-			client.last_error = "Server closed connection"
-			stop_network_client(client)
+			handle_disconnect(state, "Server closed connection")
 			return
 		}
 	}
 
-	full := strings.to_string(client.platform.buf)
+	full := strings.to_string(client.platform.recv_buf)
 	last_nl := strings.last_index_byte(full, '\n')
 	if last_nl == -1 do return
 
-	lines := strings.split(full[:last_nl], "\n", context.temp_allocator)
+	complete := strings.clone(full[:last_nl], context.temp_allocator)
 	rem := strings.clone(full[last_nl + 1:], context.temp_allocator)
-	strings.builder_reset(&client.platform.buf)
-	strings.write_string(&client.platform.buf, rem)
+	strings.builder_reset(&client.platform.recv_buf)
+	strings.write_string(&client.platform.recv_buf, rem)
 
-	for raw in lines {
+	for raw in strings.split(complete, "\n", context.temp_allocator) {
+		if !client.is_active || client.disconnect_pending do return
 		line := strings.trim_space(raw)
 		if len(line) > 0 {
 			handle_packet(client, state, line)
