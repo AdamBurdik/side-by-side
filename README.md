@@ -6,7 +6,7 @@ You need to solve puzzles in coop with friend. You both see different part of th
 
 ---
 
-Its playable only in online mode, so you actually need someone to play with. Or you can open it in other tab and play alone, if you are lonely :(
+Its playable only in online mode, so you actually need someone to play with. Or you can open it in other tab and play alone, if you are lonely :(.
 
 ## Inspiration
 
@@ -86,6 +86,10 @@ Executable will be located in build/desktop/side_by_side
 ```
 
 Web files will be located in build/web/
+
+## AI Usage
+
+I used it mainly as faster replacement for search engine. Also a bit for debugging, some wierd desync bugs were hard to track.
 
 ## Licence
 
